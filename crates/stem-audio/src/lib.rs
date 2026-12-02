@@ -5,6 +5,7 @@ pub mod decode;
 pub mod engine;
 pub mod export;
 pub mod plugins;
+pub mod prism_audio;
 pub mod record;
 pub mod stems;
 

@@ -19,6 +19,11 @@ crossbeam-channel = { workspace = true }
 uuid = { workspace = true }
 thiserror = { workspace = true }
 serde_json = { workspace = true }
+media-core = { path = "../../../prisM. Engine/crates/media-core" }
+media-audio = { path = "../../../prisM. Engine/crates/media-audio" }
+media-codecs = { path = "../../../prisM. Engine/crates/media-codecs" }
+media-container = { path = "../../../prisM. Engine/crates/media-container" }
+media-engine = { path = "../../../prisM. Engine/crates/media-engine" }
 
 [dev-dependencies]
 proptest = "1.6"
