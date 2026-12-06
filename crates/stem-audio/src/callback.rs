@@ -10,6 +10,34 @@ use rtrb::{Consumer, Producer};
 use std::sync::Arc;
 use stem_dsp::chain::EffectChain;
 
+/// Replaces `NaN` or `±Inf` samples with silence (`0.0`) on the real-time audio thread.
+#[inline]
+fn sanitize_audio(sample: f32) -> f32 {
+    if sample.is_finite() {
+        sample
+    } else {
+        0.0
+    }
+}
+
+#[inline]
+fn sanitize_gain(gain: f32, default: f32) -> f32 {
+    if gain.is_finite() {
+        gain.clamp(0.0, 16.0)
+    } else {
+        default
+    }
+}
+
+#[inline]
+fn sanitize_pan(pan: f32) -> f32 {
+    if pan.is_finite() {
+        pan.clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Real-time audio commands sent from UI to the audio callback.
 #[derive(Debug, Clone, Copy)]
 pub enum AudioCommand {
@@ -336,16 +364,16 @@ impl AudioProcessor {
                     self.metronome_last_beat_idx = -1;
                 }
                 AudioCommand::SetMasterGain(gain) => {
-                    self.master_gain = gain;
+                    self.master_gain = sanitize_gain(gain, 1.0);
                 }
                 AudioCommand::SetTrackGain { track_idx, gain } => {
                     if track_idx < MAX_TRACKS {
-                        self.tracks[track_idx].gain = gain;
+                        self.tracks[track_idx].gain = sanitize_gain(gain, 1.0);
                     }
                 }
                 AudioCommand::SetTrackPan { track_idx, pan } => {
                     if track_idx < MAX_TRACKS {
-                        self.tracks[track_idx].pan = pan;
+                        self.tracks[track_idx].pan = sanitize_pan(pan);
                     }
                 }
                 AudioCommand::SetTrackMute { track_idx, muted } => {
@@ -385,15 +413,19 @@ impl AudioProcessor {
                     effect_idx,
                     param_id,
                     value,
-                } => match track_idx {
-                    Some(t) if t < MAX_TRACKS => {
-                        self.track_effects[t].set_param(effect_idx, param_id, value);
+                } => {
+                    if value.is_finite() {
+                        match track_idx {
+                            Some(t) if t < MAX_TRACKS => {
+                                self.track_effects[t].set_param(effect_idx, param_id, value);
+                            }
+                            None => {
+                                self.master_effects.set_param(effect_idx, param_id, value);
+                            }
+                            _ => {}
+                        }
                     }
-                    None => {
-                        self.master_effects.set_param(effect_idx, param_id, value);
-                    }
-                    _ => {}
-                },
+                }
                 AudioCommand::ReorderEffect {
                     track_idx,
                     from,
@@ -429,7 +461,11 @@ impl AudioProcessor {
                     sample_rate,
                 } => {
                     self.metronome_enabled = enabled;
-                    self.metronome_bpm = bpm.max(20.0);
+                    self.metronome_bpm = if bpm.is_finite() {
+                        bpm.clamp(20.0, 999.0)
+                    } else {
+                        120.0
+                    };
                     self.metronome_beats_per_bar = beats_per_bar.max(1);
                     self.metronome_sample_rate = sample_rate.max(8000);
                     if !enabled {
@@ -452,19 +488,19 @@ impl AudioProcessor {
                     if track_idx < MAX_TRACKS && send_idx < MAX_SENDS {
                         self.tracks[track_idx].sends[send_idx] = SendState {
                             bus_idx: bus_idx.filter(|&b| b < MAX_BUSSES),
-                            gain,
+                            gain: sanitize_gain(gain, 0.0),
                             pre_fader,
                         };
                     }
                 }
                 AudioCommand::SetBusGain { bus_idx, gain } => {
                     if bus_idx < MAX_BUSSES {
-                        self.busses[bus_idx].gain = gain;
+                        self.busses[bus_idx].gain = sanitize_gain(gain, 1.0);
                     }
                 }
                 AudioCommand::SetBusPan { bus_idx, pan } => {
                     if bus_idx < MAX_BUSSES {
-                        self.busses[bus_idx].pan = pan;
+                        self.busses[bus_idx].pan = sanitize_pan(pan);
                     }
                 }
                 AudioCommand::SetBusMute { bus_idx, muted } => {
@@ -544,33 +580,42 @@ impl AudioProcessor {
                                 if t_chans.is_empty() {
                                     continue;
                                 }
-                                let t_left = t_chans[0].get(current_frame).copied().unwrap_or(0.0);
+                                let t_left = sanitize_audio(
+                                    t_chans[0].get(current_frame).copied().unwrap_or(0.0),
+                                );
                                 let t_right = if t_chans.len() > 1 {
-                                    t_chans[1].get(current_frame).copied().unwrap_or(0.0)
+                                    sanitize_audio(
+                                        t_chans[1].get(current_frame).copied().unwrap_or(0.0),
+                                    )
                                 } else {
                                     t_left
                                 };
 
-                                let (proc_l, proc_r) =
+                                let (raw_proc_l, raw_proc_r) =
                                     self.track_effects[t].process_stereo(t_left, t_right);
+                                let proc_l = sanitize_audio(raw_proc_l);
+                                let proc_r = sanitize_audio(raw_proc_r);
 
                                 // Pre-fader auxiliary sends
                                 for send in &track_state.sends {
                                     if send.pre_fader {
                                         if let Some(b_idx) = send.bus_idx {
-                                            bus_accum_l[b_idx] += proc_l * send.gain;
-                                            bus_accum_r[b_idx] += proc_r * send.gain;
+                                            if b_idx < MAX_BUSSES {
+                                                bus_accum_l[b_idx] += proc_l * send.gain;
+                                                bus_accum_r[b_idx] += proc_r * send.gain;
+                                            }
                                         }
                                     }
                                 }
 
-                                let pan = track_state.pan.clamp(-1.0, 1.0);
+                                let pan = sanitize_pan(track_state.pan);
                                 let pan_rad = (pan + 1.0) * (std::f32::consts::PI / 4.0);
-                                let gain_l = track_state.gain * pan_rad.cos();
-                                let gain_r = track_state.gain * pan_rad.sin();
+                                let trk_gain = sanitize_gain(track_state.gain, 1.0);
+                                let gain_l = trk_gain * pan_rad.cos();
+                                let gain_r = trk_gain * pan_rad.sin();
 
-                                let out_l = proc_l * gain_l;
-                                let out_r = proc_r * gain_r;
+                                let out_l = sanitize_audio(proc_l * gain_l);
+                                let out_r = sanitize_audio(proc_r * gain_r);
                                 let trk_peak = out_l.abs().max(out_r.abs());
                                 if trk_peak > track_peaks[t] {
                                     track_peaks[t] = trk_peak;
@@ -580,15 +625,22 @@ impl AudioProcessor {
                                 for send in &track_state.sends {
                                     if !send.pre_fader {
                                         if let Some(b_idx) = send.bus_idx {
-                                            bus_accum_l[b_idx] += out_l * send.gain;
-                                            bus_accum_r[b_idx] += out_r * send.gain;
+                                            if b_idx < MAX_BUSSES {
+                                                bus_accum_l[b_idx] += out_l * send.gain;
+                                                bus_accum_r[b_idx] += out_r * send.gain;
+                                            }
                                         }
                                     }
                                 }
 
                                 if let Some(b_idx) = track_state.output_bus_idx {
-                                    bus_accum_l[b_idx] += out_l;
-                                    bus_accum_r[b_idx] += out_r;
+                                    if b_idx < MAX_BUSSES {
+                                        bus_accum_l[b_idx] += out_l;
+                                        bus_accum_r[b_idx] += out_r;
+                                    } else {
+                                        accum_l += out_l;
+                                        accum_r += out_r;
+                                    }
                                 } else {
                                     accum_l += out_l;
                                     accum_r += out_r;
@@ -598,9 +650,11 @@ impl AudioProcessor {
                             // Process submix busses (2 passes to support bus-to-bus chaining)
                             for pass in 0..2 {
                                 for b in 0..MAX_BUSSES {
-                                    let b_in_l = bus_accum_l[b];
-                                    let b_in_r = bus_accum_r[b];
+                                    let b_in_l = sanitize_audio(bus_accum_l[b]);
+                                    let b_in_r = sanitize_audio(bus_accum_r[b]);
                                     if b_in_l == 0.0 && b_in_r == 0.0 {
+                                        bus_accum_l[b] = 0.0;
+                                        bus_accum_r[b] = 0.0;
                                         continue;
                                     }
                                     let bus = self.busses[b];
@@ -616,13 +670,19 @@ impl AudioProcessor {
                                     if bus.muted || (has_bus_solos && !bus.soloed) {
                                         continue;
                                     }
-                                    let pan = bus.pan.clamp(-1.0, 1.0);
+                                    let pan = sanitize_pan(bus.pan);
                                     let pan_rad = (pan + 1.0) * (std::f32::consts::PI / 4.0);
-                                    let out_l = b_in_l * bus.gain * pan_rad.cos();
-                                    let out_r = b_in_r * bus.gain * pan_rad.sin();
+                                    let bus_gain = sanitize_gain(bus.gain, 1.0);
+                                    let out_l = sanitize_audio(b_in_l * bus_gain * pan_rad.cos());
+                                    let out_r = sanitize_audio(b_in_r * bus_gain * pan_rad.sin());
                                     if let Some(parent_idx) = bus.output_bus_idx {
-                                        bus_accum_l[parent_idx] += out_l;
-                                        bus_accum_r[parent_idx] += out_r;
+                                        if parent_idx < MAX_BUSSES {
+                                            bus_accum_l[parent_idx] += out_l;
+                                            bus_accum_r[parent_idx] += out_r;
+                                        } else {
+                                            accum_l += out_l;
+                                            accum_r += out_r;
+                                        }
                                     } else {
                                         accum_l += out_l;
                                         accum_r += out_r;
@@ -630,20 +690,24 @@ impl AudioProcessor {
                                 }
                             }
 
-                            let (ml, mr) = self.master_effects.process_stereo(accum_l, accum_r);
+                            let (ml, mr) = self
+                                .master_effects
+                                .process_stereo(sanitize_audio(accum_l), sanitize_audio(accum_r));
                             (
-                                ml * self.master_gain,
-                                mr * self.master_gain,
+                                sanitize_audio(ml * self.master_gain),
+                                sanitize_audio(mr * self.master_gain),
                                 Some(total_frames),
                             )
                         } else if let Some(left_ch) = timeline.channels.first() {
                             let right_ch = timeline.channels.get(1).unwrap_or(left_ch);
-                            let raw_l = left_ch.get(current_frame).copied().unwrap_or(0.0);
-                            let raw_r = right_ch.get(current_frame).copied().unwrap_or(0.0);
+                            let raw_l =
+                                sanitize_audio(left_ch.get(current_frame).copied().unwrap_or(0.0));
+                            let raw_r =
+                                sanitize_audio(right_ch.get(current_frame).copied().unwrap_or(0.0));
                             let (ml, mr) = self.master_effects.process_stereo(raw_l, raw_r);
                             (
-                                ml * self.master_gain,
-                                mr * self.master_gain,
+                                sanitize_audio(ml * self.master_gain),
+                                sanitize_audio(mr * self.master_gain),
                                 Some(total_frames),
                             )
                         } else {
@@ -733,7 +797,9 @@ impl AudioProcessor {
                     if mon.slots() < 2 {
                         break;
                     }
-                    if let (Ok(l_mon), Ok(r_mon)) = (mon.pop(), mon.pop()) {
+                    if let (Ok(raw_l_mon), Ok(raw_r_mon)) = (mon.pop(), mon.pop()) {
+                        let l_mon = sanitize_audio(raw_l_mon);
+                        let r_mon = sanitize_audio(raw_r_mon);
                         let out_idx = f * out_ch;
                         if out_ch == 1 {
                             output[out_idx] += 0.5 * (l_mon + r_mon);
@@ -844,5 +910,45 @@ impl RealtimeAudioCallback {
         }
 
         self.processor.process_interleaved(data);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rtrb::RingBuffer;
+
+    #[test]
+    fn process_interleaved_sanitizes_nan_and_inf_samples_and_gains() {
+        let (_cmd_tx, cmd_rx) = RingBuffer::new(32);
+        let (tel_tx, _tel_rx) = RingBuffer::new(32);
+        let mut proc = AudioProcessor::new(cmd_rx, tel_tx, None);
+
+        let timeline = Arc::new(SharedAudioTimeline {
+            channels: vec![
+                vec![f32::NAN, f32::INFINITY, f32::NEG_INFINITY, 0.5],
+                vec![f32::NEG_INFINITY, f32::NAN, 0.25, -0.5],
+            ],
+            track_channels: vec![vec![
+                vec![f32::NAN, f32::INFINITY, 0.25, -0.25],
+                vec![f32::NEG_INFINITY, 0.5, f32::NAN, 0.25],
+            ]],
+            total_frames: 4,
+        });
+        proc.set_audio_data(Some(timeline));
+        proc.is_playing = true;
+        proc.master_gain = f32::NAN;
+        proc.tracks[0].gain = f32::INFINITY;
+        proc.tracks[0].pan = f32::NAN;
+
+        let mut output = vec![0.0_f32; 8];
+        proc.process_interleaved(&mut output);
+
+        for sample in &output {
+            assert!(
+                sample.is_finite(),
+                "audio thread output must remain finite, got {sample}"
+            );
+        }
     }
 }

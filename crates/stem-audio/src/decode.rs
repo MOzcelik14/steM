@@ -187,6 +187,24 @@ pub fn validate_audio_bytes(bytes: &[u8]) -> Result<(), DecodeError> {
     validate_audio_bytes_with_len(bytes, bytes.len() as u64)
 }
 
+fn has_known_non_flac_magic(bytes: &[u8]) -> bool {
+    if bytes.starts_with(b"RIFF")
+        || bytes.starts_with(b"OggS")
+        || bytes.starts_with(b"FORM")
+        || bytes.starts_with(b"caff")
+        || bytes.starts_with(b"\x1a\x45\xdf\xa3")
+    {
+        return true;
+    }
+    if bytes.len() >= 8 && &bytes[4..8] == b"ftyp" {
+        return true;
+    }
+    if bytes.len() >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0 {
+        return true;
+    }
+    false
+}
+
 fn validate_audio_bytes_with_len(bytes: &[u8], stream_len: u64) -> Result<(), DecodeError> {
     if bytes.starts_with(b"fLaC") {
         validate_flac_bytes(bytes, stream_len)?;
@@ -199,6 +217,12 @@ fn validate_audio_bytes_with_len(bytes: &[u8], stream_len: u64) -> Result<(), De
         if flac_offset + 4 <= bytes.len() && &bytes[flac_offset..flac_offset + 4] == b"fLaC" {
             let remaining_stream_len = stream_len.saturating_sub(flac_offset as u64);
             validate_flac_bytes(&bytes[flac_offset..], remaining_stream_len)?;
+        }
+    } else if !has_known_non_flac_magic(bytes) {
+        let search_len = bytes.len().min(65536);
+        if let Some(pos) = bytes[..search_len].windows(4).position(|w| w == b"fLaC") {
+            let remaining_stream_len = stream_len.saturating_sub(pos as u64);
+            validate_flac_bytes(&bytes[pos..], remaining_stream_len)?;
         }
     }
     Ok(())
@@ -249,6 +273,39 @@ fn validate_flac_bytes(bytes: &[u8], stream_len: u64) -> Result<(), DecodeError>
         // If the block extends beyond our 64KB header probe buffer (e.g. large PICTURE), stop probing
         if offset + 4 + block_len > buf_len {
             break;
+        }
+
+        // Validate VORBIS_COMMENT block fields to prevent unchecked allocations in upstream demuxer
+        if block_type == 4 {
+            if block_len < 8 {
+                return Err(DecodeError::CorruptedHeader(
+                    "Truncated FLAC VORBIS_COMMENT metadata block".to_string(),
+                ));
+            }
+            let vendor_len = u32::from_le_bytes([
+                bytes[offset + 4],
+                bytes[offset + 5],
+                bytes[offset + 6],
+                bytes[offset + 7],
+            ]) as usize;
+            if vendor_len > block_len.saturating_sub(8) {
+                return Err(DecodeError::CorruptedHeader(format!(
+                    "FLAC VORBIS_COMMENT vendor_len {vendor_len} exceeds block length {block_len}"
+                )));
+            }
+            let list_len_offset = offset + 8 + vendor_len;
+            let comment_count = u32::from_le_bytes([
+                bytes[list_len_offset],
+                bytes[list_len_offset + 1],
+                bytes[list_len_offset + 2],
+                bytes[list_len_offset + 3],
+            ]) as usize;
+            let remaining = (offset + 4 + block_len).saturating_sub(list_len_offset + 4);
+            if comment_count > remaining / 4 {
+                return Err(DecodeError::CorruptedHeader(format!(
+                    "FLAC VORBIS_COMMENT count {comment_count} exceeds block bounds"
+                )));
+            }
         }
 
         // Validate PICTURE block fields to prevent unchecked allocations in upstream demuxer

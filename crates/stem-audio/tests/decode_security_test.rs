@@ -44,6 +44,18 @@ fn test_decode_fuzzer_oom_flac_reproducer() {
 }
 
 #[test]
+fn test_decode_fuzzer_oom_flac_offset_vorbis_comment_reproducer() {
+    // Weekly Fuzz run 46957320187: junk prefix before "fLaC" + VORBIS_COMMENT OOM
+    let reproducer = [
+        33, 76, 102, 76, 97, 67, 4, 0, 0, 224, 17, 0, 0, 0, 0, 221, 221, 221, 221, 221, 255, 255,
+        255, 255, 255, 255, 255, 221, 221, 221, 255, 221, 221, 221, 221, 110, 221, 221, 221, 0,
+    ];
+    assert!(decode_bytes(&reproducer, Some("wav")).is_err());
+    assert!(decode_bytes(&reproducer, Some("flac")).is_err());
+    assert!(decode_bytes(&reproducer, None).is_err());
+}
+
+#[test]
 fn test_decode_fuzzer_adts_step_panic_reproducer() {
     let reproducer = [
         7, 0, 9, 32, 98, 116, 0, 0, 0, 31, 255, 102, 116, 121, 255, 241, 70, 79, 82, 77, 116, 121,
