@@ -87,26 +87,22 @@ pub fn render_welcome_screen(app: &mut StemApp, ui: &mut egui::Ui) {
                         }
 
                         if max_width >= 820.0 {
-                            let left_w = (max_width * 0.57).floor();
+                            let left_w = (max_width * 0.56).floor();
                             let gap = 24.0;
                             let right_w = (max_width - left_w - gap).max(260.0);
 
                             ui.horizontal_top(|ui| {
-                                ui.allocate_ui_with_layout(
-                                    Vec2::new(left_w, 0.0),
-                                    Layout::top_down(Align::Min),
-                                    |ui| render_templates_section(app, ui, left_w),
-                                );
+                                ui.vertical(|ui| {
+                                    ui.set_width(left_w);
+                                    render_templates_section(app, ui, left_w);
+                                });
                                 ui.add_space(gap);
-                                ui.allocate_ui_with_layout(
-                                    Vec2::new(right_w, 0.0),
-                                    Layout::top_down(Align::Min),
-                                    |ui| {
-                                        render_recent_projects_section(app, ui, right_w);
-                                        ui.add_space(18.0);
-                                        render_studio_info_section(app, ui, right_w);
-                                    },
-                                );
+                                ui.vertical(|ui| {
+                                    ui.set_width(right_w);
+                                    render_recent_projects_section(app, ui, right_w);
+                                    ui.add_space(18.0);
+                                    render_studio_info_section(app, ui, right_w);
+                                });
                             });
                         } else {
                             render_templates_section(app, ui, max_width);
@@ -158,7 +154,7 @@ fn render_header(app: &mut StemApp, ui: &mut egui::Ui) {
 
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let settings_btn = egui::Button::new(
-                RichText::new(app.i18n.t("menu-preferences"))
+                RichText::new(app.i18n.t("dialog-preferences-title"))
                     .size(12.0)
                     .color(TEXT_PRIMARY),
             )
@@ -391,13 +387,13 @@ fn render_templates_section(app: &mut StemApp, ui: &mut egui::Ui, width: f32) {
     } else {
         width
     };
-    let card_h = 116.0;
+    let card_h = 124.0;
 
     let mut chosen: Option<ProjectTemplate> = None;
 
     if two_cols {
         for row in WELCOME_TEMPLATES.chunks(2) {
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 for (col_idx, spec) in row.iter().enumerate() {
                     if col_idx > 0 {
                         ui.add_space(card_gap);
@@ -466,28 +462,37 @@ fn render_template_card(
     );
 
     let inner = rect.shrink2(Vec2::new(16.0, 14.0));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
-        ui.set_clip_rect(inner);
-        ui.label(
-            RichText::new(app.i18n.t(spec.badge_key))
-                .monospace()
-                .size(10.5)
-                .color(ACCENT_CYAN),
-        );
-        ui.add_space(4.0);
-        ui.label(
-            RichText::new(app.i18n.t(spec.title_key))
-                .size(14.5)
-                .strong()
-                .color(TEXT_PRIMARY),
-        );
-        ui.add_space(4.0);
-        ui.label(
-            RichText::new(app.i18n.t(spec.desc_key))
-                .size(12.0)
-                .color(TEXT_SECONDARY),
-        );
-    });
+    ui.scope_builder(
+        egui::UiBuilder::new()
+            .max_rect(inner)
+            .layout(Layout::top_down(Align::Min)),
+        |ui| {
+            ui.set_clip_rect(inner);
+            ui.set_width(inner.width());
+            ui.label(
+                RichText::new(app.i18n.t(spec.badge_key))
+                    .monospace()
+                    .size(10.5)
+                    .color(ACCENT_CYAN),
+            );
+            ui.add_space(5.0);
+            ui.label(
+                RichText::new(app.i18n.t(spec.title_key))
+                    .size(14.5)
+                    .strong()
+                    .color(TEXT_PRIMARY),
+            );
+            ui.add_space(5.0);
+            ui.add(
+                egui::Label::new(
+                    RichText::new(app.i18n.t(spec.desc_key))
+                        .size(11.5)
+                        .color(TEXT_SECONDARY),
+                )
+                .wrap(),
+            );
+        },
+    );
 
     if hovered {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
