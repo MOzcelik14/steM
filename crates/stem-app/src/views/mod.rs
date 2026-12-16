@@ -6,6 +6,7 @@ pub mod spectrogram;
 pub mod timeline;
 pub mod transport;
 pub mod waveform;
+pub mod welcome;
 pub mod widgets;
 
 pub use dialogs::render_dialogs;
@@ -16,4 +17,5 @@ pub use spectrogram::{render_spectrogram_panel, SpectrogramState};
 pub use timeline::render_timeline_view;
 pub use transport::render_transport_bar;
 pub use waveform::render_waveform_editor;
+pub use welcome::render_welcome_screen;
 pub use widgets::render_vu_meter_bar;

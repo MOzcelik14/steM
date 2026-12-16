@@ -551,6 +551,39 @@ recording-write-error = Kayıt disk yazma hatası: ses kaydı kesilmiş olabilir
 recording-orphaned-found = { $dir } dizininde yarım kalmış kayıt dosyası bulundu.
 plugin-slot-passthrough-warning = Eklenti şu an ses işlemiyor (yalnızca kayıt/yer tutucu).
 
+# Karşılama Ekranı ve Şablonlar
+menu-welcome-screen = Karşılama Ekranı
+template-voiceover = Seslendirme (Voiceover)
+template-music-production = Müzik Prodüksiyonu
+welcome-title = Stüdyonuz burada başlar.
+welcome-subtitle = Saf Rust ile tahribatsız çok kanallı kayıt, hassas ses kurgusu ve mastering.
+welcome-action-new = Yeni Proje
+welcome-action-open = Mevcut Projeyi Aç
+welcome-action-import = Ses İçe Aktar
+welcome-templates-heading = Proje Şablonları
+welcome-templates-subheading = Kalibre edilmiş kanal yönlendirmesi ve hazır efekt zincirleriyle hemen başlayın.
+welcome-tpl-empty-badge = 1 KANAL • TEMİZ BAŞLANGIÇ
+welcome-tpl-empty-desc = Ön tanımlı efekt içermeyen tek stereo-hazır ses izi.
+welcome-tpl-podcast-badge = 3 KANAL • DİYALOG FX
+welcome-tpl-podcast-desc = Gate, de-esser ve arka plan müzik izi içeren sunucu & konuk kurulumu.
+welcome-tpl-voiceover-badge = 1 KANAL • YAYIN HAZIR
+welcome-tpl-voiceover-desc = Gate, de-esser, kompresör ve limiter ile kayda hazır tek vokal izi.
+welcome-tpl-music-badge = 4 KANAL • MİKS HAZIR
+welcome-tpl-music-desc = Davul, bas, enstrümanlar ve reverb'lü ana vokal kanalları.
+welcome-recent-heading = Son Projeler
+welcome-recent-clear = Temizle
+welcome-recent-empty-title = Henüz son proje yok
+welcome-recent-empty-desc = Açtığınız veya kaydettiğiniz projeler hızlı erişim için burada listelenir.
+welcome-recent-missing-badge = Bulunamadı
+welcome-recent-missing = Proje dosyası bulunamadı veya erişilemiyor: { $path }
+welcome-recent-remove = Son projeler listesinden kaldır
+welcome-studio-heading = Stüdyo Bilgisi
+welcome-studio-engine-ready = Ses Motoru Hazır
+welcome-studio-engine-unavailable = Ses Motoru Kullanılamıyor
+welcome-studio-output = Çıkış
+welcome-studio-input = Giriş
+
+
 
 
 

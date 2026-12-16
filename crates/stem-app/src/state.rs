@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppViewMode {
+    Welcome,
     Multitrack,
     Waveform,
 }
@@ -892,4 +893,162 @@ mod tests {
         assert_eq!(dup_shortcut.key, "D");
         assert!(dup_shortcut.ctrl);
     }
+
+    #[test]
+    fn test_recent_projects_store_dedup_persist_and_clear() {
+        let dir = std::env::temp_dir().join(format!("stem_recent_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let store_path = dir.join("recent_projects.json");
+
+        let mut store = RecentProjectsStore::load_from(store_path.clone());
+        assert!(store.entries.is_empty());
+
+        let p1 = dir.join("alpha.stem");
+        let p2 = dir.join("beta.stem");
+        store.record("Alpha", p1.clone(), 1_700_000_000);
+        store.record("Beta", p2.clone(), 1_700_000_100);
+        store.record("Alpha Renamed", p1.clone(), 1_700_000_200);
+
+        assert_eq!(store.entries.len(), 2);
+        assert_eq!(store.entries[0].path, p1);
+        assert_eq!(store.entries[0].name, "Alpha Renamed");
+        assert_eq!(store.entries[1].path, p2);
+
+        let reloaded = RecentProjectsStore::load_from(store_path.clone());
+        assert_eq!(reloaded.entries, store.entries);
+
+        store.remove(&p1);
+        assert_eq!(store.entries.len(), 1);
+        assert_eq!(store.entries[0].path, p2);
+
+        store.clear();
+        assert!(store.entries.is_empty());
+        let after_clear = RecentProjectsStore::load_from(store_path);
+        assert!(after_clear.entries.is_empty());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Platform-specific application data directory for `steM.` metadata and recovery files.
+pub fn default_app_data_dir() -> std::path::PathBuf {
+    #[cfg(target_os = "macos")]
+    let base_dir = std::env::var_os("HOME")
+        .map(|h| std::path::PathBuf::from(h).join("Library/Application Support"))
+        .unwrap_or_else(std::env::temp_dir);
+
+    #[cfg(target_os = "windows")]
+    let base_dir = std::env::var_os("LOCALAPPDATA")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("APPDATA").map(std::path::PathBuf::from))
+        .unwrap_or_else(std::env::temp_dir);
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let base_dir = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share"))
+        })
+        .unwrap_or_else(std::env::temp_dir);
+
+    base_dir.join("steM")
+}
+
+/// A persisted entry in the user's recent projects list.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RecentProjectEntry {
+    pub name: String,
+    pub path: std::path::PathBuf,
+    pub last_modified_unix_secs: u64,
+}
+
+/// Persistent recent-projects store backed by atomic JSON writes in the app data directory.
+#[derive(Debug, Clone)]
+pub struct RecentProjectsStore {
+    pub entries: Vec<RecentProjectEntry>,
+    pub store_path: std::path::PathBuf,
+}
+
+impl RecentProjectsStore {
+    pub const MAX_ENTRIES: usize = 12;
+
+    pub fn load_default() -> Self {
+        Self::load_from(default_app_data_dir().join("recent_projects.json"))
+    }
+
+    pub fn load_from(store_path: std::path::PathBuf) -> Self {
+        let entries = std::fs::read_to_string(&store_path)
+            .ok()
+            .and_then(|raw| serde_json::from_str::<Vec<RecentProjectEntry>>(&raw).ok())
+            .unwrap_or_default();
+        Self {
+            entries,
+            store_path,
+        }
+    }
+
+    pub fn save(&self) {
+        if let Ok(json) = serde_json::to_string_pretty(&self.entries) {
+            let _ = stem_core::atomic_write_bytes(&self.store_path, json.as_bytes());
+        }
+    }
+
+    pub fn record(&mut self, name: impl Into<String>, path: std::path::PathBuf, unix_secs: u64) {
+        let clean_name = {
+            let raw = name.into();
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                path.file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or("Untitled Project")
+                    .to_string()
+            } else {
+                trimmed.to_string()
+            }
+        };
+        self.entries.retain(|entry| entry.path != path);
+        self.entries.insert(
+            0,
+            RecentProjectEntry {
+                name: clean_name,
+                path,
+                last_modified_unix_secs: unix_secs,
+            },
+        );
+        self.entries.truncate(Self::MAX_ENTRIES);
+        self.save();
+    }
+
+    pub fn remove(&mut self, path: &std::path::Path) {
+        let prev_len = self.entries.len();
+        self.entries.retain(|entry| entry.path != path);
+        if self.entries.len() != prev_len {
+            self.save();
+        }
+    }
+
+    pub fn clear(&mut self) {
+        if !self.entries.is_empty() {
+            self.entries.clear();
+            self.save();
+        }
+    }
+}
+
+/// Returns current UNIX epoch timestamp in seconds (or `0` if system clock precedes epoch).
+pub fn current_unix_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Returns a file's last modified UNIX timestamp in seconds (falling back to current time).
+pub fn file_modified_unix_secs(path: &std::path::Path) -> u64 {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .unwrap_or_else(current_unix_secs)
 }

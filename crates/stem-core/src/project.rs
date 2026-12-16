@@ -1656,6 +1656,72 @@ impl Project {
                 ];
                 proj.tracks.push(clean);
             }
+            ProjectTemplate::Voiceover => {
+                proj.name = "Voiceover".to_string();
+                let mut vo = Track::new("Voiceover");
+                vo.armed = true;
+                vo.input_routing = TrackInputRouting::Mono1;
+                vo.effects = vec![
+                    EffectConfig::NoiseGate {
+                        threshold_db: -50.0,
+                        attack_ms: 2.0,
+                        hold_ms: 70.0,
+                        release_ms: 140.0,
+                        range_db: -42.0,
+                    },
+                    EffectConfig::DeEsser {
+                        frequency_hz: 6200.0,
+                        threshold_db: -20.0,
+                        ratio: 3.5,
+                        range_db: -8.0,
+                    },
+                    EffectConfig::Compressor {
+                        threshold_db: -18.0,
+                        ratio: 3.0,
+                        attack_ms: 8.0,
+                        release_ms: 110.0,
+                        makeup_gain_db: 3.0,
+                    },
+                    EffectConfig::Limiter {
+                        threshold_db: -1.0,
+                        release_ms: 50.0,
+                    },
+                ];
+                proj.tracks.push(vo);
+            }
+            ProjectTemplate::MusicProduction => {
+                proj.name = "Music Production".to_string();
+                let mut drums = Track::new("Drums");
+                drums.gain_db = -2.0;
+                proj.tracks.push(drums);
+
+                let mut bass = Track::new("Bass");
+                bass.gain_db = -3.0;
+                proj.tracks.push(bass);
+
+                let mut instruments = Track::new("Instruments");
+                instruments.gain_db = -4.0;
+                proj.tracks.push(instruments);
+
+                let mut lead = Track::new("Lead Vocal");
+                lead.armed = true;
+                lead.input_routing = TrackInputRouting::Mono1;
+                lead.effects = vec![
+                    EffectConfig::Compressor {
+                        threshold_db: -16.0,
+                        ratio: 3.5,
+                        attack_ms: 8.0,
+                        release_ms: 100.0,
+                        makeup_gain_db: 3.5,
+                    },
+                    EffectConfig::Reverb {
+                        room_size: 0.35,
+                        damping: 0.5,
+                        mix: 0.14,
+                    },
+                ];
+                proj.tracks.push(lead);
+            }
         }
 
         proj
@@ -1874,6 +1940,8 @@ pub enum ProjectTemplate {
     PodcastTwoHosts,
     VocalAndBacking,
     AudioRestoration,
+    Voiceover,
+    MusicProduction,
 }
 
 #[cfg(test)]
@@ -1887,6 +1955,8 @@ mod tests {
             ProjectTemplate::PodcastTwoHosts,
             ProjectTemplate::VocalAndBacking,
             ProjectTemplate::AudioRestoration,
+            ProjectTemplate::Voiceover,
+            ProjectTemplate::MusicProduction,
         ] {
             let proj = Project::from_template(tpl, 48_000);
             assert!(proj.validate().is_ok());

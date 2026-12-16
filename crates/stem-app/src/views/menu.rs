@@ -43,6 +43,14 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     app.action_new_project_from_template(ProjectTemplate::PodcastTwoHosts);
                     ui.close_menu();
                 }
+                if ui.button(app.i18n.t("template-voiceover")).clicked() {
+                    app.action_new_project_from_template(ProjectTemplate::Voiceover);
+                    ui.close_menu();
+                }
+                if ui.button(app.i18n.t("template-music-production")).clicked() {
+                    app.action_new_project_from_template(ProjectTemplate::MusicProduction);
+                    ui.close_menu();
+                }
                 if ui.button(app.i18n.t("template-vocal-backing")).clicked() {
                     app.action_new_project_from_template(ProjectTemplate::VocalAndBacking);
                     ui.close_menu();
@@ -55,6 +63,11 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     ui.close_menu();
                 }
             });
+            if ui.button(app.i18n.t("menu-welcome-screen")).clicked() {
+                app.action_stop();
+                app.view_mode = crate::state::AppViewMode::Welcome;
+                ui.close_menu();
+            }
             if ui.button(app.i18n.t("menu-file-load-demo")).clicked() {
                 app.action_load_demo();
                 ui.close_menu();

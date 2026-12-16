@@ -22,16 +22,16 @@ use stem_core::waveform::AudioClipboard;
 use stem_i18n::{I18n, Locale, TimecodeMode};
 
 use crate::state::{
-    AppViewMode, BatchExportDialogState, ClickRemoverDialogState, KeyBindingMap,
-    KeybindingsDialogState, LoudnessReportDialogState, MarkerListDialogState,
-    NamedMarkerDialogState, NoiseReductionDialogState, PluginBrowserDialogState, RecordingState,
-    RecoveryDialogState, StemSeparationDialogState, TimelineViewState, WaveformViewState,
-    WorkerMessage,
+    default_app_data_dir, AppViewMode, BatchExportDialogState, ClickRemoverDialogState,
+    KeyBindingMap, KeybindingsDialogState, LoudnessReportDialogState, MarkerListDialogState,
+    NamedMarkerDialogState, NoiseReductionDialogState, PluginBrowserDialogState,
+    RecentProjectsStore, RecordingState, RecoveryDialogState, StemSeparationDialogState,
+    TimelineViewState, WaveformViewState, WorkerMessage,
 };
 use crate::views::{
     render_dialogs, render_effects_dialog, render_menu_bar, render_mixer_panel,
     render_spectrogram_panel, render_timeline_view, render_transport_bar, render_waveform_editor,
-    EffectsRackState, SpectrogramState,
+    render_welcome_screen, EffectsRackState, SpectrogramState,
 };
 
 pub struct StemApp {
@@ -104,7 +104,9 @@ pub struct StemApp {
     pub auto_save_interval_sec: u64,
     pub recovery_file_path: PathBuf,
 
-    // Status
+    // Status & Welcome Hub
+    pub recent_projects: RecentProjectsStore,
+    pub welcome_notice: Option<String>,
     pub status_text: String,
 }
 
@@ -174,6 +176,8 @@ impl StemApp {
             }
         }
 
+        let recent_projects = RecentProjectsStore::load_default();
+
         Self {
             project,
             project_file_path: None,
@@ -181,7 +185,7 @@ impl StemApp {
             history: UndoRedoStack::new(),
             timeline_state: TimelineViewState::default(),
 
-            view_mode: AppViewMode::Multitrack,
+            view_mode: AppViewMode::Welcome,
             waveform_state: WaveformViewState::default(),
             clipboard: None,
 
@@ -236,6 +240,8 @@ impl StemApp {
             auto_save_interval_sec: 60,
             recovery_file_path,
 
+            recent_projects,
+            welcome_notice: None,
             status_text,
         }
     }
@@ -582,6 +588,20 @@ impl eframe::App for StemApp {
             }
         }
 
+        if self.view_mode == AppViewMode::Welcome {
+            egui::CentralPanel::default()
+                .frame(
+                    egui::Frame::new()
+                        .fill(egui::Color32::from_rgb(15, 17, 22))
+                        .inner_margin(egui::Margin::ZERO),
+                )
+                .show(ctx, |ui| {
+                    render_welcome_screen(self, ui);
+                });
+            render_dialogs(self, ctx);
+            return;
+        }
+
         // ----------------- Top Menu Bar -----------------
         egui::TopBottomPanel::top("menu_panel").show(ctx, |ui| {
             render_menu_bar(self, ui);
@@ -669,10 +689,5 @@ impl Drop for StemApp {
 }
 
 fn default_recovery_file_path() -> PathBuf {
-    let base_dir = std::env::var_os("XDG_DATA_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("LOCALAPPDATA").map(PathBuf::from))
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-        .unwrap_or_else(std::env::temp_dir);
-    base_dir.join("steM").join("recovery.stem")
+    default_app_data_dir().join("recovery.stem")
 }

@@ -551,6 +551,39 @@ recording-write-error = Recording disk write error: audio may have been truncate
 recording-orphaned-found = Unfinished recording file(s) found in { $dir }.
 plugin-slot-passthrough-warning = Plugin currently does not process audio (slot/placeholder only).
 
+# Welcome Screen & Templates
+menu-welcome-screen = Welcome Screen
+template-voiceover = Voiceover
+template-music-production = Music Production
+welcome-title = Your studio starts here.
+welcome-subtitle = Non-destructive multitrack recording, surgical editing, and mastering in pure Rust.
+welcome-action-new = New Project
+welcome-action-open = Open Existing Project
+welcome-action-import = Import Audio
+welcome-templates-heading = Project Templates
+welcome-templates-subheading = Start quickly with calibrated track routing and vocal/mix chains.
+welcome-tpl-empty-badge = 1 TRACK • CLEAN SLATE
+welcome-tpl-empty-desc = Single stereo-ready track with zero preset processing.
+welcome-tpl-podcast-badge = 3 TRACKS • DIALOGUE FX
+welcome-tpl-podcast-desc = Host & guest mono vocal chains with gate, de-esser, and music bed.
+welcome-tpl-voiceover-badge = 1 TRACK • BROADCAST
+welcome-tpl-voiceover-desc = Armed mono vocal track with gate, de-esser, compressor, and limiter.
+welcome-tpl-music-badge = 4 TRACKS • MIX READY
+welcome-tpl-music-desc = Drums, bass, instruments, and armed lead vocal with reverb.
+welcome-recent-heading = Recent Projects
+welcome-recent-clear = Clear
+welcome-recent-empty-title = No recent projects yet
+welcome-recent-empty-desc = Projects you open or save will appear here for quick access.
+welcome-recent-missing-badge = Missing
+welcome-recent-missing = Project file not found or inaccessible: { $path }
+welcome-recent-remove = Remove from recent list
+welcome-studio-heading = Studio Information
+welcome-studio-engine-ready = Audio Engine Ready
+welcome-studio-engine-unavailable = Audio Engine Unavailable
+welcome-studio-output = Output
+welcome-studio-input = Input
+
+
 
 
 

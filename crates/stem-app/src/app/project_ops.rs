@@ -7,7 +7,7 @@ use stem_audio::{export_project_to_file, ExportSettings};
 use stem_core::history::UndoRedoStack;
 use stem_core::project::Project;
 
-use crate::state::WorkerMessage;
+use crate::state::{current_unix_secs, file_modified_unix_secs, AppViewMode, WorkerMessage};
 
 impl StemApp {
     pub fn action_new_project(&mut self) {
@@ -19,6 +19,8 @@ impl StemApp {
         self.peak_pyramids.clear();
         self.history = UndoRedoStack::new();
         self.active_timeline = None;
+        self.welcome_notice = None;
+        self.view_mode = AppViewMode::Multitrack;
         self.sync_timeline_to_audio_engine();
         self.status_text = self.i18n.t("status-ready");
     }
@@ -35,6 +37,8 @@ impl StemApp {
         self.peak_pyramids.clear();
         self.history = UndoRedoStack::new();
         self.active_timeline = None;
+        self.welcome_notice = None;
+        self.view_mode = AppViewMode::Multitrack;
         self.sync_timeline_to_audio_engine();
         self.status_text = self.i18n.t("status-ready");
     }
@@ -56,6 +60,8 @@ impl StemApp {
         }
 
         self.history = UndoRedoStack::new();
+        self.welcome_notice = None;
+        self.view_mode = AppViewMode::Multitrack;
         self.status_text = self.i18n.t("status-demo-loaded");
         self.sync_timeline_to_audio_engine();
     }
@@ -94,39 +100,66 @@ impl StemApp {
         stem_core::atomic_write_bytes(path, contents.as_bytes())
     }
 
+    /// Opens an existing `.stem` / `.ron` project file, preserving engine sync and source buffers.
+    pub fn open_project_path(&mut self, path: PathBuf) -> bool {
+        if !path.is_file() {
+            let msg = self
+                .i18n
+                .t_arg("welcome-recent-missing", "path", path.display().to_string());
+            self.welcome_notice = Some(msg.clone());
+            self.status_text = msg;
+            return false;
+        }
+
+        match std::fs::read_to_string(&path) {
+            Ok(ron_str) => match Project::from_ron(&ron_str) {
+                Ok(proj) => {
+                    self.action_stop();
+                    let modified_secs = file_modified_unix_secs(&path);
+                    let proj_name = proj.name.clone();
+                    self.project = proj;
+                    self.project_file_path = Some(path.clone());
+                    self.source_buffers.clear();
+                    self.peak_pyramids.clear();
+                    self.history = Default::default();
+                    self.spawn_reload_project_sources();
+                    self.sync_timeline_to_audio_engine();
+                    self.recent_projects.record(proj_name, path, modified_secs);
+                    self.welcome_notice = None;
+                    self.view_mode = AppViewMode::Multitrack;
+                    self.status_text = self.i18n.t("status-ready");
+                    true
+                }
+                Err(stem_core::ProjectError::UnsupportedSchemaVersion { found, .. }) => {
+                    let msg =
+                        self.i18n
+                            .t_arg("project-newer-schema-error", "version", found.to_string());
+                    self.welcome_notice = Some(msg.clone());
+                    self.status_text = msg;
+                    false
+                }
+                Err(e) => {
+                    let msg = format!("Open error: {e}");
+                    self.welcome_notice = Some(msg.clone());
+                    self.status_text = msg;
+                    false
+                }
+            },
+            Err(e) => {
+                let msg = format!("Read error: {e}");
+                self.welcome_notice = Some(msg.clone());
+                self.status_text = msg;
+                false
+            }
+        }
+    }
+
     pub fn action_open_project(&mut self) {
         if let Some(path) = rfd::FileDialog::new()
             .add_filter("steM Project", &["stem", "STEM", "ron", "RON"])
             .pick_file()
         {
-            match std::fs::read_to_string(&path) {
-                Ok(ron_str) => match Project::from_ron(&ron_str) {
-                    Ok(proj) => {
-                        self.action_stop();
-                        self.project = proj;
-                        self.project_file_path = Some(path);
-                        self.source_buffers.clear();
-                        self.peak_pyramids.clear();
-                        self.history = Default::default();
-                        self.spawn_reload_project_sources();
-                        self.sync_timeline_to_audio_engine();
-                        self.status_text = self.i18n.t("status-ready");
-                    }
-                    Err(stem_core::ProjectError::UnsupportedSchemaVersion { found, .. }) => {
-                        self.status_text = self.i18n.t_arg(
-                            "project-newer-schema-error",
-                            "version",
-                            found.to_string(),
-                        );
-                    }
-                    Err(e) => {
-                        self.status_text = format!("Open error: {e}");
-                    }
-                },
-                Err(e) => {
-                    self.status_text = format!("Read error: {e}");
-                }
-            }
+            self.open_project_path(path);
         }
     }
 
@@ -135,6 +168,11 @@ impl StemApp {
             match self.project.to_ron() {
                 Ok(ron_str) => match Self::write_atomic_file(path, &ron_str) {
                     Ok(()) => {
+                        self.recent_projects.record(
+                            self.project.name.clone(),
+                            path.clone(),
+                            current_unix_secs(),
+                        );
                         self.status_text = self.i18n.t("status-project-saved");
                     }
                     Err(e) => {
@@ -158,6 +196,11 @@ impl StemApp {
             match self.project.to_ron() {
                 Ok(ron_str) => match Self::write_atomic_file(&path, &ron_str) {
                     Ok(()) => {
+                        self.recent_projects.record(
+                            self.project.name.clone(),
+                            path.clone(),
+                            current_unix_secs(),
+                        );
                         self.project_file_path = Some(path);
                         self.status_text = self.i18n.t("status-project-saved");
                     }
@@ -178,6 +221,10 @@ impl StemApp {
         target_track_idx: Option<usize>,
         target_offset_frames: Option<u64>,
     ) {
+        if self.view_mode == AppViewMode::Welcome {
+            self.view_mode = AppViewMode::Multitrack;
+        }
+        self.welcome_notice = None;
         self.status_text = self.i18n.t("status-loading");
         let tx = self.worker_tx.clone();
         let target_sr = self.project.sample_rate;
@@ -400,6 +447,8 @@ impl StemApp {
                 self.spawn_reload_project_sources();
                 self.sync_timeline_to_audio_engine();
                 self.recovery_state.show = false;
+                self.welcome_notice = None;
+                self.view_mode = AppViewMode::Multitrack;
                 self.status_text = self.i18n.t("recovery-restored");
                 return true;
             }
