@@ -31,13 +31,13 @@ pub enum RecordError {
     DeviceNotFound(String),
 
     #[error("Failed to query input device configurations: {0}")]
-    DeviceConfig(#[from] cpal::DefaultStreamConfigError),
+    DeviceConfig(cpal::Error),
 
     #[error("Failed to build input stream: {0}")]
-    BuildStream(#[from] cpal::BuildStreamError),
+    BuildStream(cpal::Error),
 
     #[error("Failed to start input stream: {0}")]
-    PlayStream(#[from] cpal::PlayStreamError),
+    PlayStream(cpal::Error),
 
     #[error("Recording disk I/O error: {0}")]
     Io(#[from] std::io::Error),
@@ -186,8 +186,8 @@ impl AudioRecorder {
         let mut devices = Vec::new();
         if let Ok(devs) = host.input_devices() {
             for d in devs {
-                if let Ok(name) = d.name() {
-                    devices.push(name);
+                if let Ok(desc) = d.description() {
+                    devices.push(desc.name().to_string());
                 }
             }
         }
@@ -226,8 +226,8 @@ impl AudioRecorder {
             let mut found = None;
             if let Ok(devs) = host.input_devices() {
                 for d in devs {
-                    if let Ok(name) = d.name() {
-                        if name == target_name {
+                    if let Ok(desc) = d.description() {
+                        if desc.name() == target_name {
                             found = Some(d);
                             break;
                         }
@@ -241,12 +241,15 @@ impl AudioRecorder {
         };
 
         let device_name = device
-            .name()
+            .description()
+            .map(|d| d.name().to_string())
             .unwrap_or_else(|_| "Default Input Device".to_string());
 
-        let default_config = device.default_input_config()?;
+        let default_config = device
+            .default_input_config()
+            .map_err(RecordError::DeviceConfig)?;
         let mut channels = default_config.channels().clamp(1, 2); // Prefer mono (1) or stereo (2)
-        let mut sample_rate = default_config.sample_rate().0;
+        let mut sample_rate = default_config.sample_rate();
         let mut buffer_size = cpal::BufferSize::Default;
 
         if let Ok(ranges) = device.supported_input_configs() {
@@ -259,11 +262,11 @@ impl AudioRecorder {
                     .iter()
                     .filter(|r| r.channels() == channels)
                     .min_by_key(|r| {
-                        let clamped = req_sr.clamp(r.min_sample_rate().0, r.max_sample_rate().0);
+                        let clamped = req_sr.clamp(r.min_sample_rate(), r.max_sample_rate());
                         clamped.abs_diff(req_sr)
                     })
                 {
-                    sample_rate = req_sr.clamp(best.min_sample_rate().0, best.max_sample_rate().0);
+                    sample_rate = req_sr.clamp(best.min_sample_rate(), best.max_sample_rate());
                 }
             }
             if let Some(req_buf) = buffer_size_frames {
@@ -286,7 +289,7 @@ impl AudioRecorder {
 
         let config = StreamConfig {
             channels,
-            sample_rate: cpal::SampleRate(sample_rate),
+            sample_rate,
             buffer_size,
         };
 
@@ -311,19 +314,21 @@ impl AudioRecorder {
         )
         .with_overrun_counter(overrun_samples.clone());
 
-        let stream = device.build_input_stream(
-            &config,
-            move |data: &[f32], _: &cpal::InputCallbackInfo| {
-                record_callback.process(data);
-            },
-            move |_err| {
-                // Device unplugged or audio service lost: mark flag without panicking or allocating
-                device_lost_cb.store(true, Ordering::SeqCst);
-            },
-            None,
-        )?;
+        let stream = device
+            .build_input_stream(
+                config,
+                move |data: &[f32], _: &cpal::InputCallbackInfo| {
+                    record_callback.process(data);
+                },
+                move |_err| {
+                    // Device unplugged or audio service lost: mark flag without panicking or allocating
+                    device_lost_cb.store(true, Ordering::SeqCst);
+                },
+                None,
+            )
+            .map_err(RecordError::BuildStream)?;
 
-        stream.play()?;
+        stream.play().map_err(RecordError::PlayStream)?;
 
         let recording_dir = default_recording_dir(None);
         let spec = hound::WavSpec {

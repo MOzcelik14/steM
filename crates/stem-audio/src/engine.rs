@@ -17,13 +17,13 @@ pub enum AudioEngineError {
     NoDevice,
 
     #[error("Failed to query device configurations: {0}")]
-    DeviceConfig(#[from] cpal::DefaultStreamConfigError),
+    DeviceConfig(cpal::Error),
 
     #[error("Failed to build audio stream: {0}")]
-    BuildStream(#[from] cpal::BuildStreamError),
+    BuildStream(cpal::Error),
 
     #[error("Failed to play audio stream: {0}")]
-    PlayStream(#[from] cpal::PlayStreamError),
+    PlayStream(cpal::Error),
 }
 
 /// Handle to the running audio engine.
@@ -58,8 +58,8 @@ impl AudioEngine {
         let mut names = Vec::new();
         if let Ok(devs) = host.output_devices() {
             for d in devs {
-                if let Ok(name) = d.name() {
-                    names.push(name);
+                if let Ok(desc) = d.description() {
+                    names.push(desc.name().to_string());
                 }
             }
         }
@@ -78,8 +78,8 @@ impl AudioEngine {
             let mut found = None;
             if let Ok(devs) = host.output_devices() {
                 for d in devs {
-                    if let Ok(name) = d.name() {
-                        if name == *target_name {
+                    if let Ok(desc) = d.description() {
+                        if desc.name() == target_name {
                             found = Some(d);
                             break;
                         }
@@ -93,11 +93,14 @@ impl AudioEngine {
         .ok_or(AudioEngineError::NoDevice)?;
 
         let device_name = device
-            .name()
+            .description()
+            .map(|d| d.name().to_string())
             .unwrap_or_else(|_| "Default Audio Device".to_string());
 
-        let default_config = device.default_output_config()?;
-        let default_sr = default_config.sample_rate().0;
+        let default_config = device
+            .default_output_config()
+            .map_err(AudioEngineError::DeviceConfig)?;
+        let default_sr = default_config.sample_rate();
         let default_ch = default_config.channels().max(1);
 
         let mut negotiated_channels = default_ch.clamp(1, 2);
@@ -118,12 +121,11 @@ impl AudioEngine {
                     .iter()
                     .filter(|r| r.channels() == negotiated_channels)
                     .min_by_key(|r| {
-                        let clamped = req_sr.clamp(r.min_sample_rate().0, r.max_sample_rate().0);
+                        let clamped = req_sr.clamp(r.min_sample_rate(), r.max_sample_rate());
                         clamped.abs_diff(req_sr)
                     })
                 {
-                    negotiated_sr =
-                        req_sr.clamp(best.min_sample_rate().0, best.max_sample_rate().0);
+                    negotiated_sr = req_sr.clamp(best.min_sample_rate(), best.max_sample_rate());
                 }
             }
 
@@ -148,7 +150,7 @@ impl AudioEngine {
 
         let config = StreamConfig {
             channels: negotiated_channels,
-            sample_rate: cpal::SampleRate(negotiated_sr),
+            sample_rate: negotiated_sr,
             buffer_size: negotiated_buf,
         };
 
@@ -173,18 +175,20 @@ impl AudioEngine {
         let device_lost = Arc::new(AtomicBool::new(false));
         let device_lost_cb = device_lost.clone();
 
-        let stream = device.build_output_stream(
-            &config,
-            move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
-                audio_callback.process(data);
-            },
-            move |_err| {
-                device_lost_cb.store(true, Ordering::SeqCst);
-            },
-            None,
-        )?;
+        let stream = device
+            .build_output_stream(
+                config,
+                move |data: &mut [f32], _: &cpal::OutputCallbackInfo| {
+                    audio_callback.process(data);
+                },
+                move |_err| {
+                    device_lost_cb.store(true, Ordering::SeqCst);
+                },
+                None,
+            )
+            .map_err(AudioEngineError::BuildStream)?;
 
-        stream.play()?;
+        stream.play().map_err(AudioEngineError::PlayStream)?;
 
         Ok(Self {
             _stream: Some(stream),
@@ -224,8 +228,8 @@ impl AudioEngine {
         let mut devices = Vec::new();
         if let Ok(devs) = host.output_devices() {
             for d in devs {
-                if let Ok(name) = d.name() {
-                    devices.push(name);
+                if let Ok(desc) = d.description() {
+                    devices.push(desc.name().to_string());
                 }
             }
         }

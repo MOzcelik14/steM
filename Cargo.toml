@@ -31,11 +31,11 @@ ron = "0.12"
 uuid = { version = "1.10", features = ["v4", "serde"] }
 thiserror = "1.0"
 rtrb = "0.3"
-cpal = "0.15"
+cpal = "0.18"
 symphonia = { version = "0.6", features = ["all"] }
 hound = "3.5"
 flacenc = "0.4"
-rubato = "0.15"
+rubato = "5.1"
 realfft = "3.3"
 rustfft = "6.2"
 ebur128 = "0.1"
