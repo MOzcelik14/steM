@@ -290,7 +290,7 @@ pub(super) fn render_overlays_and_interactions(
                     .layout(egui::Layout::left_to_right(egui::Align::Center))
                     .id_salt("time_sel_quick_bar");
                 let mut action: Option<u8> = None;
-                ui.allocate_new_ui(bar_ui, |ui| {
+                ui.scope_builder(bar_ui, |ui| {
                     egui::Frame::NONE
                         .fill(Color32::from_rgba_premultiplied(20, 24, 34, 230))
                         .stroke(Stroke::new(1.0_f32, Color32::from_rgb(90, 170, 255)))
@@ -853,39 +853,39 @@ pub(super) fn render_overlays_and_interactions(
         if let Some(clip_id) = selected_clip {
             if ui.button(app.i18n.t("ctx-open-in-waveform")).clicked() {
                 app.action_open_clip_in_waveform_editor(clip_id);
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
 
             if ui.button(app.i18n.t("ctx-split-at-playhead")).clicked() {
                 app.action_split_selected_clip();
-                ui.close_menu();
+                ui.close();
             }
             if has_selection && ui.button(app.i18n.t("ctx-split-at-selection")).clicked() {
                 app.action_split_at_selection();
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
 
             if ui.button(app.i18n.t("waveform-btn-cut")).clicked() {
                 app.action_cut_selected_clip();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("waveform-btn-copy")).clicked() {
                 app.action_copy_selected_clip();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-duplicate-clip")).clicked() {
                 app.action_duplicate_selected_clip();
-                ui.close_menu();
+                ui.close();
             }
             if has_clipboard && ui.button(app.i18n.t("waveform-btn-paste")).clicked() {
                 app.action_paste_clip();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("waveform-btn-delete")).clicked() {
                 app.action_delete_selected_clip();
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
 
@@ -893,13 +893,13 @@ pub(super) fn render_overlays_and_interactions(
                 for (label, ms) in [("50 ms", 50.0), ("250 ms", 250.0), ("1000 ms", 1000.0)] {
                     if ui.button(label).clicked() {
                         app.action_fade_in_selected_clip(ms);
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
                 ui.separator();
                 if ui.button(app.i18n.t("ctx-fade-clear")).clicked() {
                     app.action_fade_in_selected_clip(0.0);
-                    ui.close_menu();
+                    ui.close();
                 }
             });
 
@@ -907,13 +907,13 @@ pub(super) fn render_overlays_and_interactions(
                 for (label, ms) in [("50 ms", 50.0), ("250 ms", 250.0), ("1000 ms", 1000.0)] {
                     if ui.button(label).clicked() {
                         app.action_fade_out_selected_clip(ms);
-                        ui.close_menu();
+                        ui.close();
                     }
                 }
                 ui.separator();
                 if ui.button(app.i18n.t("ctx-fade-clear")).clicked() {
                     app.action_fade_out_selected_clip(0.0);
-                    ui.close_menu();
+                    ui.close();
                 }
             });
 
@@ -921,43 +921,43 @@ pub(super) fn render_overlays_and_interactions(
                 ui.separator();
                 if ui.button(app.i18n.t("ctx-silence-selection")).clicked() {
                     app.action_silence_selection();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("ctx-ripple-delete")).clicked() {
                     app.action_ripple_delete_selection();
-                    ui.close_menu();
+                    ui.close();
                 }
             }
 
             ui.separator();
             if ui.button(app.i18n.t("ctx-separate-stems")).clicked() {
                 app.stem_separation_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
         } else {
             if has_clipboard && ui.button(app.i18n.t("waveform-btn-paste")).clicked() {
                 app.action_paste_clip();
-                ui.close_menu();
+                ui.close();
             }
             if has_selection {
                 if ui.button(app.i18n.t("ctx-silence-selection")).clicked() {
                     app.action_silence_selection();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("ctx-ripple-delete")).clicked() {
                     app.action_ripple_delete_selection();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
             }
             if ui.button(app.i18n.t("ctx-add-track")).clicked() {
                 let count = app.project.tracks.len() + 1;
                 app.action_add_track(format!("Track {}", count));
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-drop-marker")).clicked() {
                 app.action_drop_marker(None);
-                ui.close_menu();
+                ui.close();
             }
         }
     });
@@ -1005,7 +1005,8 @@ pub(super) fn render_overlays_and_interactions(
             }
         }
         for df in dropped_files {
-            if let Some(path) = df.path {
+            let path = df.path().to_path_buf();
+            if !path.as_os_str().is_empty() {
                 app.import_audio_path(path, Some(target_track_idx), Some(target_offset_frames));
             }
         }

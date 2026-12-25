@@ -82,15 +82,7 @@ pub fn render_timeline_view(app: &mut StemApp, ui: &mut egui::Ui) {
     let max_scroll_x = (total_timeline_w - canvas_width).max(0.0);
 
     // Handle horizontal / vertical mouse wheel zooming and scrolling
-    let scroll_delta = ui.input(|i| {
-        let s = i.smooth_scroll_delta;
-        let r = i.raw_scroll_delta;
-        if s != egui::Vec2::ZERO {
-            s
-        } else {
-            r
-        }
-    });
+    let scroll_delta = ui.input(|i| i.smooth_scroll_delta);
     let zoom_delta = ui.input(|i| i.zoom_delta());
 
     if ui.input(|i| i.modifiers.ctrl) && (scroll_delta.y != 0.0 || zoom_delta != 1.0) {

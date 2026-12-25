@@ -294,7 +294,8 @@ impl StemApp {
 }
 
 impl eframe::App for StemApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = &ui.ctx().clone();
         // Intercept window close button if there are unsaved changes
         if !self.force_close
             && ctx.input(|i| i.viewport().close_requested())
@@ -595,7 +596,7 @@ impl eframe::App for StemApp {
                         .fill(egui::Color32::from_rgb(15, 17, 22))
                         .inner_margin(egui::Margin::ZERO),
                 )
-                .show(ctx, |ui| {
+                .show(ui, |ui| {
                     render_welcome_screen(self, ui);
                 });
             render_dialogs(self, ctx);
@@ -603,17 +604,17 @@ impl eframe::App for StemApp {
         }
 
         // ----------------- Top Menu Bar -----------------
-        egui::TopBottomPanel::top("menu_panel").show(ctx, |ui| {
+        egui::Panel::top("menu_panel").show(ui, |ui| {
             render_menu_bar(self, ui);
         });
 
         // ----------------- Transport Panel -----------------
-        egui::TopBottomPanel::top("transport_panel").show(ctx, |ui| {
+        egui::Panel::top("transport_panel").show(ui, |ui| {
             render_transport_bar(self, ui);
         });
 
         // ----------------- Status Bar (Bottom) -----------------
-        egui::TopBottomPanel::bottom("status_bar").show(ctx, |ui| {
+        egui::Panel::bottom("status_bar").show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     egui::RichText::new(&self.status_text)
@@ -640,32 +641,32 @@ impl eframe::App for StemApp {
         if self.view_mode == AppViewMode::Multitrack {
             // ----------------- Bottom Mixer Panel (Collapsible) -----------------
             if self.show_mixer_panel {
-                egui::TopBottomPanel::bottom("mixer_panel")
+                egui::Panel::bottom("mixer_panel")
                     .resizable(true)
-                    .default_height(200.0)
-                    .min_height(140.0)
-                    .show(ctx, |ui| {
+                    .default_size(200.0)
+                    .min_size(140.0)
+                    .show(ui, |ui| {
                         render_mixer_panel(self, ui);
                     });
             }
 
             // ----------------- Bottom Spectrogram Panel (Collapsible) -----------------
             if self.show_spectrogram_panel {
-                egui::TopBottomPanel::bottom("spectrogram_panel")
+                egui::Panel::bottom("spectrogram_panel")
                     .resizable(true)
-                    .default_height(140.0)
-                    .show(ctx, |ui| {
+                    .default_size(140.0)
+                    .show(ui, |ui| {
                         render_spectrogram_panel(self, ui);
                     });
             }
 
             // ----------------- Central Timeline Canvas -----------------
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 render_timeline_view(self, ui);
             });
         } else {
             // ----------------- Waveform Editor Canvas -----------------
-            egui::CentralPanel::default().show(ctx, |ui| {
+            egui::CentralPanel::default().show(ui, |ui| {
                 render_waveform_editor(self, ui);
             });
         }

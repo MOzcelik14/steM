@@ -185,19 +185,19 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             ui.menu_button(format!("◢ {}", app.i18n.t("waveform-btn-fade-in")), |ui| {
                 if ui.button(app.i18n.t("waveform-fade-linear")).clicked() {
                     app.action_waveform_fade_in(stem_core::waveform::FadeCurve::Linear);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("waveform-fade-log")).clicked() {
                     app.action_waveform_fade_in(stem_core::waveform::FadeCurve::Logarithmic);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("waveform-fade-exp")).clicked() {
                     app.action_waveform_fade_in(stem_core::waveform::FadeCurve::Exponential);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("waveform-fade-scurve")).clicked() {
                     app.action_waveform_fade_in(stem_core::waveform::FadeCurve::SCurve);
-                    ui.close_menu();
+                    ui.close();
                 }
             });
         });
@@ -209,19 +209,19 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
                 |ui| {
                     if ui.button(app.i18n.t("waveform-fade-linear")).clicked() {
                         app.action_waveform_fade_out(stem_core::waveform::FadeCurve::Linear);
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui.button(app.i18n.t("waveform-fade-log")).clicked() {
                         app.action_waveform_fade_out(stem_core::waveform::FadeCurve::Logarithmic);
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui.button(app.i18n.t("waveform-fade-exp")).clicked() {
                         app.action_waveform_fade_out(stem_core::waveform::FadeCurve::Exponential);
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui.button(app.i18n.t("waveform-fade-scurve")).clicked() {
                         app.action_waveform_fade_out(stem_core::waveform::FadeCurve::SCurve);
-                        ui.close_menu();
+                        ui.close();
                     }
                 },
             );
@@ -262,11 +262,11 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
                         .clicked()
                     {
                         app.action_capture_noise_profile();
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui.button(app.i18n.t("cleanup-open-noise-dialog")).clicked() {
                         app.noise_reduction_state.show = true;
-                        ui.close_menu();
+                        ui.close();
                     }
                 },
             );
@@ -485,7 +485,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
     let scroll_x = app.waveform_state.scroll_x;
 
     // Handle mouse wheel zoom & scroll
-    let scroll_delta = ui.input(|i| i.raw_scroll_delta);
+    let scroll_delta = ui.input(|i| i.smooth_scroll_delta);
     if response.hovered() && scroll_delta != egui::Vec2::ZERO {
         if ui.input(|i| i.modifiers.command || i.modifiers.ctrl) {
             // Zoom centered around mouse
@@ -845,7 +845,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
                     app.action_seek_waveform(s);
                     app.action_toggle_play();
                 }
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .checkbox(
@@ -864,14 +864,14 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             .clicked()
         {
             app.action_waveform_cut();
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .add_enabled(has_sel, egui::Button::new(app.i18n.t("waveform-btn-copy")))
             .clicked()
         {
             app.action_waveform_copy();
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .add_enabled(
@@ -881,7 +881,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             .clicked()
         {
             app.action_waveform_paste();
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .add_enabled(
@@ -891,18 +891,18 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             .clicked()
         {
             app.action_waveform_delete();
-            ui.close_menu();
+            ui.close();
         }
         if ui
             .add_enabled(has_sel, egui::Button::new(app.i18n.t("waveform-btn-trim")))
             .clicked()
         {
             app.action_waveform_trim();
-            ui.close_menu();
+            ui.close();
         }
         if ui.button(app.i18n.t("waveform-btn-silence")).clicked() {
             app.action_waveform_insert_silence();
-            ui.close_menu();
+            ui.close();
         }
 
         ui.separator();
@@ -915,7 +915,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             ] {
                 if ui.button(label).clicked() {
                     app.action_waveform_normalize(db);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         });
@@ -929,7 +929,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             ] {
                 if ui.button(label).clicked() {
                     app.action_waveform_fade_in(curve);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         });
@@ -943,18 +943,18 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
             ] {
                 if ui.button(label).clicked() {
                     app.action_waveform_fade_out(curve);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
         });
 
         if ui.button(app.i18n.t("waveform-btn-reverse")).clicked() {
             app.action_waveform_reverse();
-            ui.close_menu();
+            ui.close();
         }
         if ui.button(app.i18n.t("waveform-btn-invert")).clicked() {
             app.action_waveform_invert_phase();
-            ui.close_menu();
+            ui.close();
         }
 
         ui.separator();
@@ -962,46 +962,46 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
         ui.menu_button(app.i18n.t("ctx-restoration"), |ui| {
             if ui.button(app.i18n.t("noise-capture-profile")).clicked() {
                 app.action_capture_noise_profile();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("noise-apply-selection")).clicked() {
                 app.action_apply_noise_reduction(false);
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("noise-apply-whole")).clicked() {
                 app.action_apply_noise_reduction(true);
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("click-remover-apply")).clicked() {
                 app.action_apply_click_remover();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-dehum-50")).clicked() {
                 app.action_apply_dehum(50.0);
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-dehum-60")).clicked() {
                 app.action_apply_dehum(60.0);
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-declip")).clicked() {
                 app.action_apply_declip();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("ctx-dereverb")).clicked() {
                 app.action_apply_dereverb();
-                ui.close_menu();
+                ui.close();
             }
         });
 
         if ui.button(app.i18n.t("ctx-apply-effects")).clicked() {
             app.action_waveform_apply_active_effects();
-            ui.close_menu();
+            ui.close();
         }
         if ui.button(app.i18n.t("ctx-loudness-report")).clicked() {
             app.action_open_loudness_report();
-            ui.close_menu();
+            ui.close();
         }
 
         if app.waveform_state.active_clip_info.is_some() {
@@ -1011,7 +1011,7 @@ pub fn render_waveform_editor(app: &mut StemApp, ui: &mut egui::Ui) {
                 .clicked()
             {
                 app.action_waveform_apply_to_project();
-                ui.close_menu();
+                ui.close();
             }
         }
     });

@@ -36,7 +36,7 @@ pub(super) fn render_track_headers(
         ],
         Stroke::new(1.0_f32, Color32::from_rgb(50, 50, 60)),
     );
-    ui.allocate_new_ui(egui::UiBuilder::new().max_rect(top_hdr_rect), |ui| {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(top_hdr_rect), |ui| {
         ui.horizontal_centered(|ui| {
             ui.add_space(8.0);
             ui.label(
@@ -140,7 +140,7 @@ pub(super) fn render_track_headers(
             .max_rect(inner_rect)
             .layout(egui::Layout::top_down(egui::Align::Min))
             .id_salt(format!("hdr_{}", track_id));
-        ui.allocate_new_ui(ui_builder, |ui| {
+        ui.scope_builder(ui_builder, |ui| {
             ui.set_clip_rect(header_clip_rect.intersect(inner_rect));
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
 

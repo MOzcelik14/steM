@@ -455,7 +455,7 @@ pub fn render_dialogs(app: &mut StemApp, ctx: &egui::Context) {
                             if ui
                                 .add_enabled(
                                     has_range_or_clip,
-                                    egui::SelectableLabel::new(
+                                    egui::Button::selectable(
                                         !is_entire,
                                         app.i18n.t("export-range-selection"),
                                     ),

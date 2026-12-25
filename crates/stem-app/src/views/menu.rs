@@ -3,7 +3,7 @@
 use crate::app::StemApp;
 
 pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
-    egui::menu::bar(ui, |ui| {
+    egui::MenuBar::new().ui(ui, |ui| {
         // App brand display with icon
         let texture = app.logo_texture.get_or_insert_with(|| {
             let icon_rgba = include_bytes!("../../../../assets/icon.rgba");
@@ -28,92 +28,92 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 .clicked()
             {
                 app.action_new_project();
-                ui.close_menu();
+                ui.close();
             }
             ui.menu_button(app.i18n.t("menu-new-from-template"), |ui| {
                 use stem_core::project::ProjectTemplate;
                 if ui.button(app.i18n.t("template-empty")).clicked() {
                     app.action_new_project_from_template(ProjectTemplate::Empty);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .button(app.i18n.t("template-podcast-two-hosts"))
                     .clicked()
                 {
                     app.action_new_project_from_template(ProjectTemplate::PodcastTwoHosts);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("template-voiceover")).clicked() {
                     app.action_new_project_from_template(ProjectTemplate::Voiceover);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("template-music-production")).clicked() {
                     app.action_new_project_from_template(ProjectTemplate::MusicProduction);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui.button(app.i18n.t("template-vocal-backing")).clicked() {
                     app.action_new_project_from_template(ProjectTemplate::VocalAndBacking);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .button(app.i18n.t("template-audio-restoration"))
                     .clicked()
                 {
                     app.action_new_project_from_template(ProjectTemplate::AudioRestoration);
-                    ui.close_menu();
+                    ui.close();
                 }
             });
             if ui.button(app.i18n.t("menu-welcome-screen")).clicked() {
                 app.action_stop();
                 app.view_mode = crate::state::AppViewMode::Welcome;
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("menu-file-load-demo")).clicked() {
                 app.action_load_demo();
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (Ctrl+O)", app.i18n.t("menu-file-open")))
                 .clicked()
             {
                 app.action_open_project();
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (Ctrl+S)", app.i18n.t("menu-file-save")))
                 .clicked()
             {
                 app.action_save_project();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("menu-file-save-as")).clicked() {
                 app.action_save_project_as();
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("menu-file-import-audio")).clicked() {
                 app.action_import_audio();
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("menu-file-open-waveform")).clicked() {
                 app.action_open_file_in_waveform_editor();
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (Ctrl+E)", app.i18n.t("menu-file-export")))
                 .clicked()
             {
                 app.show_export_dialog = true;
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("dialog-batch-export-title")).clicked() {
                 app.batch_export_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("menu-file-preferences")).clicked() {
                 app.show_preferences_dialog = true;
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("menu-file-exit")).clicked() {
@@ -122,7 +122,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 } else {
                     ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
                 }
-                ui.close_menu();
+                ui.close();
             }
         });
 
@@ -142,7 +142,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_undo();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -152,7 +152,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_redo();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 if ui
@@ -163,7 +163,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_cut();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -173,7 +173,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_copy();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -183,7 +183,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_paste();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -193,7 +193,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_delete();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -203,7 +203,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_trim();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -216,7 +216,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_insert_silence();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 if ui
@@ -227,7 +227,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_fade_in(stem_core::waveform::FadeCurve::SCurve);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -237,7 +237,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_waveform_fade_out(stem_core::waveform::FadeCurve::SCurve);
-                    ui.close_menu();
+                    ui.close();
                 }
             } else {
                 let can_undo = app.history.can_undo();
@@ -249,7 +249,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_undo();
-                    ui.close_menu();
+                    ui.close();
                 }
                 let can_redo = app.history.can_redo();
                 if ui
@@ -260,7 +260,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_redo();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 let has_clip = app.timeline_state.selected_clip_id.is_some();
@@ -273,7 +273,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_cut_selected_clip();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -283,7 +283,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_copy_selected_clip();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -293,7 +293,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_paste_clip();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 if ui
@@ -304,7 +304,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_split_selected_clip();
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -314,7 +314,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_delete_timeline_selection_or_clip();
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 if ui
@@ -328,7 +328,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_fade_in_selected_clip(500.0);
-                    ui.close_menu();
+                    ui.close();
                 }
                 if ui
                     .add_enabled(
@@ -341,7 +341,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .clicked()
                 {
                     app.action_fade_out_selected_clip(500.0);
-                    ui.close_menu();
+                    ui.close();
                 }
                 ui.separator();
                 let has_sel = app.timeline_state.time_selection.is_some();
@@ -354,7 +354,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                         .clicked()
                     {
                         app.action_ripple_delete_selection();
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui
                         .add_enabled(
@@ -364,7 +364,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                         .clicked()
                     {
                         app.action_silence_selection();
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui
                         .add_enabled(
@@ -374,7 +374,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                         .clicked()
                     {
                         app.action_split_at_selection();
-                        ui.close_menu();
+                        ui.close();
                     }
                     if ui
                         .add_enabled(
@@ -390,14 +390,14 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                             };
                             app.show_export_dialog = true;
                         }
-                        ui.close_menu();
+                        ui.close();
                     }
                 });
             }
             ui.separator();
             if ui.button(app.i18n.t("dialog-keybindings-title")).clicked() {
                 app.keybindings_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
         });
 
@@ -408,14 +408,14 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 .clicked()
             {
                 app.action_switch_to_multitrack();
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (2)", app.i18n.t("view-mode-waveform")))
                 .clicked()
             {
                 app.action_switch_to_waveform();
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("menu-view-zoom-in")).clicked() {
@@ -426,7 +426,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     app.timeline_state.pixels_per_second =
                         (app.timeline_state.pixels_per_second * 1.25).min(500.0);
                 }
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("menu-view-zoom-out")).clicked() {
                 if app.view_mode == crate::state::AppViewMode::Waveform {
@@ -436,7 +436,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     app.timeline_state.pixels_per_second =
                         (app.timeline_state.pixels_per_second * 0.8).max(5.0);
                 }
-                ui.close_menu();
+                ui.close();
             }
             if ui.button(app.i18n.t("menu-view-reset-zoom")).clicked() {
                 if app.view_mode == crate::state::AppViewMode::Waveform {
@@ -444,7 +444,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 } else {
                     app.timeline_state.pixels_per_second = 60.0;
                 }
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             let mut mixer_open = app.show_mixer_panel;
@@ -478,22 +478,22 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                     .i18n
                     .t_arg("track-default-name", "number", track_num as i64);
                 app.action_add_track(track_name);
-                ui.close_menu();
+                ui.close();
             }
             if let Some(track_id) = app.timeline_state.selected_track_id {
                 if ui.button(app.i18n.t("menu-track-delete")).clicked() {
                     app.action_delete_track(track_id);
-                    ui.close_menu();
+                    ui.close();
                 }
             }
             ui.separator();
             if ui.button("Plugin Browser (VST3 / LV2)...").clicked() {
                 app.plugin_browser_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
             if ui.button("AI Stem Separation (Demucs)...").clicked() {
                 app.stem_separation_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
         });
 
@@ -504,7 +504,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 .clicked()
             {
                 app.action_drop_marker(None);
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (Shift+M)", app.i18n.t("marker-add-named")))
@@ -514,7 +514,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 let count = app.project.markers.len() + 1;
                 app.named_marker_state
                     .open_for_new(frame, format!("Marker {}", count));
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui
@@ -522,19 +522,19 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 .clicked()
             {
                 app.action_jump_prev_marker();
-                ui.close_menu();
+                ui.close();
             }
             if ui
                 .button(format!("{} (])", app.i18n.t("marker-next")))
                 .clicked()
             {
                 app.action_jump_next_marker();
-                ui.close_menu();
+                ui.close();
             }
             ui.separator();
             if ui.button(app.i18n.t("marker-list")).clicked() {
                 app.marker_list_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
         });
 
@@ -554,7 +554,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
             {
                 app.ensure_selected_clip_loaded_in_place();
                 app.action_capture_noise_profile();
-                ui.close_menu();
+                ui.close();
             }
 
             if ui
@@ -566,7 +566,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
             {
                 app.ensure_selected_clip_loaded_in_place();
                 app.noise_reduction_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
 
             ui.separator();
@@ -580,7 +580,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
             {
                 app.ensure_selected_clip_loaded_in_place();
                 app.click_remover_state.show = true;
-                ui.close_menu();
+                ui.close();
             }
         });
 
@@ -588,7 +588,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
         ui.menu_button(app.i18n.t("menu-analysis"), |ui| {
             if ui.button(app.i18n.t("menu-analysis-loudness")).clicked() {
                 app.action_open_loudness_report();
-                ui.close_menu();
+                ui.close();
             }
 
             let mut spec_open = app.show_spectrogram_panel;
@@ -604,7 +604,7 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
         ui.menu_button(app.i18n.t("menu-help"), |ui| {
             if ui.button(app.i18n.t("menu-help-about")).clicked() {
                 app.show_about_dialog = true;
-                ui.close_menu();
+                ui.close();
             }
         });
     });
