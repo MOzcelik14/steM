@@ -44,7 +44,7 @@ crossbeam-channel = "0.5"
 fluent-bundle = "0.16"
 unic-langid = "0.9"
 sys-locale = "0.3"
-eframe = { version = "0.31", default-features = true }
+eframe = { version = "0.38", default-features = true }
 egui = "0.31"
 rfd = "0.18"
 mp3lame-encoder = "0.3"
