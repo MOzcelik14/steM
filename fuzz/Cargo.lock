@@ -1123,7 +1123,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "stem-audio"
-version = "2026.12.2"
+version = "2026.12.3"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -1142,7 +1142,7 @@ dependencies = [
 
 [[package]]
 name = "stem-core"
-version = "2026.12.2"
+version = "2026.12.3"
 dependencies = [
  "ron",
  "serde",
@@ -1153,7 +1153,7 @@ dependencies = [
 
 [[package]]
 name = "stem-dsp"
-version = "2026.12.2"
+version = "2026.12.3"
 dependencies = [
  "ebur128",
  "rand",
@@ -1175,7 +1175,7 @@ dependencies = [
 
 [[package]]
 name = "stem-i18n"
-version = "2026.12.2"
+version = "2026.12.3"
 dependencies = [
  "fluent-bundle",
  "serde",
