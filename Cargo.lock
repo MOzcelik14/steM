@@ -3797,7 +3797,7 @@ dependencies = [
  "stem-core",
  "stem-dsp",
  "symphonia",
- "thiserror 1.0.69",
+ "thiserror 2.0.24",
  "uuid",
  "vorbis_rs",
 ]
@@ -3810,7 +3810,7 @@ dependencies = [
  "ron",
  "serde",
  "stem-i18n",
- "thiserror 1.0.69",
+ "thiserror 2.0.24",
  "uuid",
 ]
 
@@ -3824,7 +3824,7 @@ dependencies = [
  "rubato",
  "rustfft",
  "stem-core",
- "thiserror 1.0.69",
+ "thiserror 2.0.24",
 ]
 
 [[package]]
@@ -3834,7 +3834,7 @@ dependencies = [
  "fluent-bundle",
  "serde",
  "sys-locale",
- "thiserror 1.0.69",
+ "thiserror 2.0.24",
  "unic-langid",
 ]
 
