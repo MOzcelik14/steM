@@ -34,7 +34,7 @@ rtrb = "0.3"
 cpal = "0.18"
 symphonia = { version = "0.6", features = ["all"] }
 hound = "3.5"
-flacenc = "0.4"
+flacenc = "0.5"
 rubato = "5.1"
 realfft = "3.3"
 rustfft = "6.2"
