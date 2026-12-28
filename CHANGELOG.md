@@ -7,6 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2026.12.4] - 2026-12-28
+
+### Added
+- **Live Parametric EQ Spectrum Overlay**: Translucent FFT spectrum analyzer overlay and boost/cut curve fill in the EQ dialog (`effects.rs`).
+- **Time-Stretch & Pitch-Shift DSP**: Pure-Rust WSOLA `time_stretch_wsola` and `pitch_shift_semitones` in `stem-dsp`.
+- **Strip Silence**: Automatic silence detection (`detect_silence_ranges`) and undoable `Edit → Time Selection → Strip Silence` action.
+- **Collect All and Save**: Wired `Project::collect_all_and_save` into `File → Collect All and Save...`.
+- **Welcome Screen Search & Pin**: Filter recent projects by name/path and pin favorite projects to the top (`recent_projects.json`).
+
+## [2026.12.3] - 2026-12-25
+
+### Changed
+- Migrated UI stack to `egui` / `eframe` `0.38.1`.
+- Migrated audio I/O and resampling to `cpal` `0.18.2`, `rubato` `5.1.1`, and `ron` `0.12.3`.
+- Updated GitHub Actions workflows and compatible `Cargo.lock` dependencies.
+
+## [2026.12.2] - 2026-12-16
+
+### Fixed
+- Fixed Welcome Screen template card vertical layout, two-column alignment, and Preferences button localization key.
+
+## [2026.12.1] - 2026-12-16
+
+### Added
+- Added professional Welcome Screen / Audio Production Hub (`AppViewMode::Welcome`) with `Empty`, `Podcast (2 Hosts)`, `Voiceover`, and `Music Production` templates, persistent recent projects, and Studio Information panel.
+
+## [2026.12.0] - 2026-12-16
+
+### Changed
+- Migrated decoder to `symphonia` `0.6.1`, `rfd` `0.18.0`, and `fluent-bundle` `0.16.0`.
+
+### Fixed
+- Resolved `fuzz_decode` FLAC `VORBIS_COMMENT` OOM crash and hardened real-time audio callback against `NaN`/`±Inf` propagation and out-of-range bus indices.
+
 ## [0.5.0] - 2026-11-14
 
 ### Added

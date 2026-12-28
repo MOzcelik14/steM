@@ -106,6 +106,7 @@ pub struct StemApp {
 
     // Status & Welcome Hub
     pub recent_projects: RecentProjectsStore,
+    pub recent_search_query: String,
     pub welcome_notice: Option<String>,
     pub status_text: String,
 }
@@ -241,6 +242,7 @@ impl StemApp {
             recovery_file_path,
 
             recent_projects,
+            recent_search_query: String::new(),
             welcome_notice: None,
             status_text,
         }

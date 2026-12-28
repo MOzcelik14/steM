@@ -582,6 +582,15 @@ welcome-studio-engine-ready = Ses Motoru Hazır
 welcome-studio-engine-unavailable = Ses Motoru Kullanılamıyor
 welcome-studio-output = Çıkış
 welcome-studio-input = Giriş
+menu-file-collect-all-save = Tümünü Topla ve Kaydet...
+status-collect-saved = Proje toplandı ve kaydedildi ({ $count } dosya kopyalandı).
+action-strip-silence = Sessizliği Temizle (Strip Silence)
+status-strip-silence-none = Eşik değerine uyan sessiz bölge bulunamadı.
+status-strip-silence-done = { $count } sessiz bölge temizlendi.
+welcome-recent-search-placeholder = Son projelerde ara...
+welcome-recent-pin = Projeyi sabitle
+welcome-recent-unpin = Sabitlemeyi kaldır
+welcome-recent-no-match = Eşleşen son proje bulunamadı.
 
 
 

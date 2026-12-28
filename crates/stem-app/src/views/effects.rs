@@ -626,6 +626,51 @@ fn render_parametric_eq_visualizer(
     );
 
     let sample_rate = app.project.sample_rate as f32;
+
+    // Subtle live FFT spectrum overlay from the active timeline around the playhead
+    if let Some(ref timeline) = app.active_timeline {
+        let fft_size = 1024usize;
+        if let Some(ch0) = timeline.channels.first() {
+            if ch0.len() >= fft_size {
+                let ph = app.telemetry.playhead_frame as usize;
+                let max_start = ch0.len().saturating_sub(fft_size);
+                let start = ph.saturating_sub(fft_size / 2).min(max_start);
+                let slice = &ch0[start..start + fft_size];
+                if slice.iter().any(|&s| s.abs() > 1e-5) {
+                    let mut analyzer = stem_dsp::SpectrumAnalyzer::new(fft_size);
+                    let mags_db = analyzer.compute_magnitude_db(slice);
+                    let bin_hz = sample_rate / fft_size as f32;
+                    let spec_bottom = rect.max.y;
+                    let mut prev_spec: Option<egui::Pos2> = None;
+                    for (bin, &mag_db) in mags_db.iter().enumerate().skip(1) {
+                        let freq = bin as f32 * bin_hz;
+                        if !(20.0..=20_000.0).contains(&freq) {
+                            continue;
+                        }
+                        let x = freq_to_x(freq);
+                        let norm = ((mag_db + 72.0) / 72.0).clamp(0.0, 1.0);
+                        let y = spec_bottom - norm * rect.height() * 0.85;
+                        let pt = pos2(x, y);
+                        painter.line_segment(
+                            [pos2(x, spec_bottom), pt],
+                            Stroke::new(1.5_f32, Color32::from_rgba_unmultiplied(70, 175, 235, 32)),
+                        );
+                        if let Some(prev) = prev_spec {
+                            painter.line_segment(
+                                [prev, pt],
+                                Stroke::new(
+                                    1.0_f32,
+                                    Color32::from_rgba_unmultiplied(110, 200, 250, 90),
+                                ),
+                            );
+                        }
+                        prev_spec = Some(pt);
+                    }
+                }
+            }
+        }
+    }
+
     let biquad_coeffs: Vec<BiquadCoeffs> = app
         .effects_state
         .bands
@@ -646,7 +691,18 @@ fn render_parametric_eq_visualizer(
             total_db += c.magnitude_response_db(freq, sample_rate);
         }
 
-        let pt = pos2(rect.min.x + t * rect.width(), db_to_y(total_db));
+        let x = rect.min.x + t * rect.width();
+        let y = db_to_y(total_db);
+        let pt = pos2(x, y);
+        // Subtle vertical fill between 0 dB and the EQ curve
+        if (y - zero_y).abs() > 1.0 {
+            let fill_color = if total_db >= 0.0 {
+                Color32::from_rgba_unmultiplied(90, 180, 255, 28)
+            } else {
+                Color32::from_rgba_unmultiplied(230, 120, 110, 24)
+            };
+            painter.line_segment([pos2(x, zero_y), pt], Stroke::new(2.0_f32, fill_color));
+        }
         if let Some(prev) = prev_pt {
             painter.line_segment(
                 [prev, pt],

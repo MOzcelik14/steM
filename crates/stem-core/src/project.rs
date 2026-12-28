@@ -1933,6 +1933,73 @@ pub fn snap_frame(
     ((frame as f64 / step_frames).round() * step_frames).max(0.0) as u64
 }
 
+/// Detects contiguous silence regions `(start_frame, end_frame)` where peak amplitude across
+/// all channels stays below `threshold_db` for at least `min_silence_ms`, preserving `pad_ms`
+/// around speech/transient boundaries.
+pub fn detect_silence_ranges(
+    channels: &[Vec<f32>],
+    sample_rate: u32,
+    threshold_db: f32,
+    min_silence_ms: u32,
+    pad_ms: u32,
+) -> Vec<(u64, u64)> {
+    if channels.is_empty() || sample_rate == 0 {
+        return Vec::new();
+    }
+    let total_frames = channels.iter().map(Vec::len).min().unwrap_or(0);
+    if total_frames == 0 {
+        return Vec::new();
+    }
+    let threshold = 10.0_f32.powf(threshold_db / 20.0);
+    let min_frames = ((sample_rate as u64) * (min_silence_ms as u64)) / 1000;
+    let pad_frames = ((sample_rate as u64) * (pad_ms as u64)) / 1000;
+    let block = (sample_rate as usize / 200).max(16); // ~5 ms analysis windows
+
+    let mut ranges = Vec::new();
+    let mut run_start: Option<u64> = None;
+    let mut pos = 0usize;
+    while pos < total_frames {
+        let end = (pos + block).min(total_frames);
+        let mut peak = 0.0_f32;
+        for ch in channels {
+            for &s in &ch[pos..end] {
+                let a = s.abs();
+                if a > peak {
+                    peak = a;
+                }
+            }
+        }
+        if peak < threshold {
+            if run_start.is_none() {
+                run_start = Some(pos as u64);
+            }
+        } else if let Some(s) = run_start.take() {
+            let e = pos as u64;
+            if e.saturating_sub(s) >= min_frames {
+                let padded_s = s.saturating_add(pad_frames);
+                let padded_e = e.saturating_sub(pad_frames);
+                if padded_e > padded_s {
+                    ranges.push((padded_s, padded_e));
+                }
+            }
+        }
+        pos = end;
+    }
+
+    if let Some(s) = run_start {
+        let e = total_frames as u64;
+        if e.saturating_sub(s) >= min_frames {
+            let padded_s = s.saturating_add(pad_frames);
+            let padded_e = e.saturating_sub(pad_frames);
+            if padded_e > padded_s {
+                ranges.push((padded_s, padded_e));
+            }
+        }
+    }
+
+    ranges
+}
+
 /// Built-in starter project templates.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProjectTemplate {
@@ -1968,6 +2035,19 @@ mod tests {
             .effects
             .iter()
             .any(|e| matches!(e, EffectConfig::DeEsser { .. })));
+    }
+
+    #[test]
+    fn test_detect_silence_ranges() {
+        let sr = 10_000u32;
+        let mut ch = vec![0.5_f32; 5_000]; // 0.5s tone
+        ch.extend(vec![0.0_f32; 10_000]); // 1.0s silence
+        ch.extend(vec![0.5_f32; 5_000]); // 0.5s tone
+        let ranges = detect_silence_ranges(&[ch], sr, -40.0, 300, 50);
+        assert_eq!(ranges.len(), 1);
+        let (s, e) = ranges[0];
+        assert!((5_000..=5_600).contains(&s));
+        assert!((14_400..=15_000).contains(&e));
     }
 
     #[test]

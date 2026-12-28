@@ -90,6 +90,13 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                 app.action_save_project_as();
                 ui.close();
             }
+            if ui
+                .button(app.i18n.t("menu-file-collect-all-save"))
+                .clicked()
+            {
+                app.action_collect_all_and_save();
+                ui.close();
+            }
             ui.separator();
             if ui.button(app.i18n.t("menu-file-import-audio")).clicked() {
                 app.action_import_audio();
@@ -364,6 +371,10 @@ pub fn render_menu_bar(app: &mut StemApp, ui: &mut egui::Ui) {
                         .clicked()
                     {
                         app.action_silence_selection();
+                        ui.close();
+                    }
+                    if ui.button(app.i18n.t("action-strip-silence")).clicked() {
+                        app.action_strip_silence_selected();
                         ui.close();
                     }
                     if ui

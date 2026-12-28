@@ -917,6 +917,11 @@ mod tests {
         let reloaded = RecentProjectsStore::load_from(store_path.clone());
         assert_eq!(reloaded.entries, store.entries);
 
+        store.toggle_pin(&p2);
+        assert!(store.entries[0].pinned);
+        assert_eq!(store.entries[0].path, p2);
+        assert_eq!(store.entries[1].path, p1);
+
         store.remove(&p1);
         assert_eq!(store.entries.len(), 1);
         assert_eq!(store.entries[0].path, p2);
@@ -960,6 +965,8 @@ pub struct RecentProjectEntry {
     pub name: String,
     pub path: std::path::PathBuf,
     pub last_modified_unix_secs: u64,
+    #[serde(default)]
+    pub pinned: bool,
 }
 
 /// Persistent recent-projects store backed by atomic JSON writes in the app data directory.
@@ -1006,6 +1013,11 @@ impl RecentProjectsStore {
                 trimmed.to_string()
             }
         };
+        let was_pinned = self
+            .entries
+            .iter()
+            .find(|entry| entry.path == path)
+            .is_some_and(|entry| entry.pinned);
         self.entries.retain(|entry| entry.path != path);
         self.entries.insert(
             0,
@@ -1013,10 +1025,24 @@ impl RecentProjectsStore {
                 name: clean_name,
                 path,
                 last_modified_unix_secs: unix_secs,
+                pinned: was_pinned,
             },
         );
+        self.sort_pinned_first();
         self.entries.truncate(Self::MAX_ENTRIES);
         self.save();
+    }
+
+    pub fn toggle_pin(&mut self, path: &std::path::Path) {
+        if let Some(entry) = self.entries.iter_mut().find(|e| e.path == path) {
+            entry.pinned = !entry.pinned;
+            self.sort_pinned_first();
+            self.save();
+        }
+    }
+
+    fn sort_pinned_first(&mut self) {
+        self.entries.sort_by_key(|entry| !entry.pinned);
     }
 
     pub fn remove(&mut self, path: &std::path::Path) {

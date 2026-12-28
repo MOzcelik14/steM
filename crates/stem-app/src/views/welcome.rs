@@ -558,8 +558,49 @@ fn render_recent_projects_section(app: &mut StemApp, ui: &mut egui::Ui, width: f
                 return;
             }
 
-            let entries: Vec<RecentProjectEntry> = app.recent_projects.entries.clone();
+            let query = app.recent_search_query.trim().to_ascii_lowercase();
+            ui.add(
+                egui::TextEdit::singleline(&mut app.recent_search_query)
+                    .hint_text(app.i18n.t("welcome-recent-search-placeholder"))
+                    .desired_width(f32::INFINITY),
+            );
+            ui.add_space(8.0);
+
+            let entries: Vec<RecentProjectEntry> = app
+                .recent_projects
+                .entries
+                .iter()
+                .filter(|entry| {
+                    if query.is_empty() {
+                        true
+                    } else {
+                        entry.name.to_ascii_lowercase().contains(&query)
+                            || entry
+                                .path
+                                .display()
+                                .to_string()
+                                .to_ascii_lowercase()
+                                .contains(&query)
+                    }
+                })
+                .cloned()
+                .collect();
+
+            if entries.is_empty() {
+                ui.add_space(10.0);
+                ui.vertical_centered(|ui| {
+                    ui.label(
+                        RichText::new(app.i18n.t("welcome-recent-no-match"))
+                            .size(12.0)
+                            .color(TEXT_MUTED),
+                    );
+                });
+                ui.add_space(10.0);
+                return;
+            }
+
             let mut open_target: Option<std::path::PathBuf> = None;
+            let mut pin_target: Option<std::path::PathBuf> = None;
             let mut remove_target: Option<std::path::PathBuf> = None;
 
             for (idx, entry) in entries.iter().enumerate() {
@@ -575,13 +616,18 @@ fn render_recent_projects_section(app: &mut StemApp, ui: &mut egui::Ui, width: f
 
                 row_frame.show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        let text_w = (ui.available_width() - 30.0).max(120.0);
+                        let text_w = (ui.available_width() - 56.0).max(110.0);
                         let item_resp = ui
                             .allocate_ui_with_layout(
                                 Vec2::new(text_w, 0.0),
                                 Layout::top_down(Align::Min),
                                 |ui| {
                                     ui.horizontal(|ui| {
+                                        if entry.pinned {
+                                            ui.label(
+                                                RichText::new("★").size(11.5).color(ACCENT_CYAN),
+                                            );
+                                        }
                                         ui.label(
                                             RichText::new(&entry.name).size(13.0).strong().color(
                                                 if exists { TEXT_PRIMARY } else { TEXT_SECONDARY },
@@ -643,11 +689,38 @@ fn render_recent_projects_section(app: &mut StemApp, ui: &mut egui::Ui, width: f
                             {
                                 remove_target = Some(entry.path.clone());
                             }
+                            let pin_glyph = if entry.pinned { "★" } else { "☆" };
+                            let pin_color = if entry.pinned {
+                                ACCENT_CYAN
+                            } else {
+                                TEXT_MUTED
+                            };
+                            let pin_tip = if entry.pinned {
+                                app.i18n.t("welcome-recent-unpin")
+                            } else {
+                                app.i18n.t("welcome-recent-pin")
+                            };
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        RichText::new(pin_glyph).size(12.0).color(pin_color),
+                                    )
+                                    .fill(Color32::TRANSPARENT)
+                                    .stroke(Stroke::NONE),
+                                )
+                                .on_hover_text(pin_tip)
+                                .clicked()
+                            {
+                                pin_target = Some(entry.path.clone());
+                            }
                         });
                     });
                 });
             }
 
+            if let Some(path) = pin_target {
+                app.recent_projects.toggle_pin(&path);
+            }
             if let Some(path) = remove_target {
                 app.recent_projects.remove(&path);
             }

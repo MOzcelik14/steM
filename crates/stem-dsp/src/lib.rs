@@ -27,7 +27,7 @@ pub use chain::{
 pub use dither::TpdfDither;
 pub use dynamics::{Compressor, Limiter};
 pub use peaks::build_peak_pyramid;
-pub use resample::resample_audio;
+pub use resample::{pitch_shift_semitones, resample_audio, time_stretch_wsola};
 pub use restoration::{
     ClickRemover, DeClipper, DeReverberator, HumRemover, NoiseProfile, SpectralGate,
     SpectralRegion, SpectralRepair,

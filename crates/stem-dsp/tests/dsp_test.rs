@@ -1017,3 +1017,39 @@ fn test_dsp_regression_and_throughput_benchmark() {
     assert!(!resampled_96.is_empty() && !resampled_96[0].is_empty());
     assert!(resampled_96[0].iter().all(|s| s.is_finite()));
 }
+
+#[test]
+fn test_time_stretch_wsola_duration_and_finiteness() {
+    let sr = 48_000.0_f32;
+    let len = 24_000usize; // 0.5s
+    let sine: Vec<f32> = (0..len)
+        .map(|i| 0.5 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / sr).sin())
+        .collect();
+    let stereo = vec![sine.clone(), sine];
+
+    // 0.5x speed -> ~2x longer
+    let slower = stem_dsp::time_stretch_wsola(&stereo, 0.5);
+    assert_eq!(slower.len(), 2);
+    assert!(slower[0].len() > len + len / 2);
+    assert!(slower[0].iter().all(|s| s.is_finite()));
+
+    // 2.0x speed -> ~0.5x shorter
+    let faster = stem_dsp::time_stretch_wsola(&stereo, 2.0);
+    assert_eq!(faster.len(), 2);
+    assert!(faster[0].len() < len * 3 / 4);
+    assert!(faster[0].iter().all(|s| s.is_finite()));
+}
+
+#[test]
+fn test_pitch_shift_preserves_length_and_stays_finite() {
+    let sr = 48_000u32;
+    let len = 24_000usize;
+    let sine: Vec<f32> = (0..len)
+        .map(|i| 0.4 * (2.0 * std::f32::consts::PI * 440.0 * i as f32 / sr as f32).sin())
+        .collect();
+    let shifted =
+        stem_dsp::pitch_shift_semitones(&[sine], 7.0, sr).expect("pitch shift +7 semitones");
+    assert_eq!(shifted.len(), 1);
+    assert_eq!(shifted[0].len(), len);
+    assert!(shifted[0].iter().all(|s| s.is_finite()));
+}

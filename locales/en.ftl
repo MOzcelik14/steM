@@ -582,6 +582,15 @@ welcome-studio-engine-ready = Audio Engine Ready
 welcome-studio-engine-unavailable = Audio Engine Unavailable
 welcome-studio-output = Output
 welcome-studio-input = Input
+menu-file-collect-all-save = Collect All and Save...
+status-collect-saved = Project collected and saved ({ $count } file(s) copied).
+action-strip-silence = Strip Silence
+status-strip-silence-none = No silent regions found matching threshold.
+status-strip-silence-done = Stripped { $count } silent region(s).
+welcome-recent-search-placeholder = Search recent projects...
+welcome-recent-pin = Pin project
+welcome-recent-unpin = Unpin project
+welcome-recent-no-match = No matching recent projects.
 
 
 

@@ -215,6 +215,35 @@ impl StemApp {
         }
     }
 
+    /// Collect All & Save: copies all external audio sources into `<project_dir>/Audio/`
+    /// and atomically saves the project file with bundled paths.
+    pub fn action_collect_all_and_save(&mut self) {
+        let chosen = self.project_file_path.clone().or_else(|| {
+            rfd::FileDialog::new()
+                .add_filter("steM Project", &["stem", "STEM", "ron", "RON"])
+                .save_file()
+        });
+        let Some(path) = chosen else {
+            return;
+        };
+        match self.project.collect_all_and_save(&path) {
+            Ok(copied_count) => {
+                self.recent_projects.record(
+                    self.project.name.clone(),
+                    path.clone(),
+                    current_unix_secs(),
+                );
+                self.project_file_path = Some(path);
+                self.status_text =
+                    self.i18n
+                        .t_arg("status-collect-saved", "count", copied_count.to_string());
+            }
+            Err(e) => {
+                self.status_text = format!("Collect & Save error: {e}");
+            }
+        }
+    }
+
     pub fn import_audio_path(
         &mut self,
         path: PathBuf,
@@ -326,6 +355,70 @@ impl StemApp {
                 });
             self.sync_timeline_to_audio_engine();
         }
+    }
+
+    /// Detects and strips silent segments (`< -40 dBFS`, `>= 350 ms`, `50 ms` padding) on the
+    /// currently selected track (or all tracks if none is selected). Fully undoable.
+    pub fn action_strip_silence_selected(&mut self) {
+        let target_track_id = self.timeline_state.selected_track_id;
+        let sr = self.project.sample_rate;
+        let before = self.project.tracks.clone();
+
+        let mut silence_ops: Vec<(Uuid, u64, u64)> = Vec::new();
+        for track in &self.project.tracks {
+            if let Some(tid) = target_track_id {
+                if track.id != tid {
+                    continue;
+                }
+            }
+            for clip in &track.clips {
+                let Some(buf) = self.source_buffers.get(&clip.source_id) else {
+                    continue;
+                };
+                let src_start = clip.source_start_frame as usize;
+                let src_end = src_start.saturating_add(clip.length_frames as usize);
+                let clipped: Vec<Vec<f32>> = buf
+                    .iter()
+                    .map(|ch| {
+                        let e = src_end.min(ch.len());
+                        let s = src_start.min(e);
+                        ch[s..e].to_vec()
+                    })
+                    .collect();
+                let ranges =
+                    stem_core::project::detect_silence_ranges(&clipped, sr, -40.0, 350, 50);
+                for (rs, re) in ranges {
+                    silence_ops.push((
+                        track.id,
+                        clip.track_offset_frames.saturating_add(rs),
+                        clip.track_offset_frames.saturating_add(re),
+                    ));
+                }
+            }
+        }
+
+        if silence_ops.is_empty() {
+            self.status_text = self.i18n.t("status-strip-silence-none");
+            return;
+        }
+
+        let removed_count = silence_ops.len();
+        for (tid, s, e) in silence_ops {
+            self.project.silence_range(s, e, Some(tid));
+        }
+
+        self.history
+            .push_recorded(stem_core::history::Action::ProjectTracksEdit {
+                label: "Strip Silence",
+                before,
+                after: self.project.tracks.clone(),
+            });
+        self.sync_timeline_to_audio_engine();
+        self.status_text = self.i18n.t_arg(
+            "status-strip-silence-done",
+            "count",
+            removed_count.to_string(),
+        );
     }
 
     pub fn action_split_at_selection(&mut self) {
