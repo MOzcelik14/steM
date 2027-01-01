@@ -966,9 +966,9 @@ dependencies = [
 
 [[package]]
 name = "rtrb"
-version = "0.3.6"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "342e1478a6e1c839e7405033eabfdc954d4d5dabd39f34e83420a43a95acfb04"
+checksum = "5974e397833d890f2f74963408e0d4a6cd8eda2f6a445ae06750291b5d7a997e"
 
 [[package]]
 name = "rubato"
@@ -1123,7 +1123,7 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "stem-audio"
-version = "2026.12.4"
+version = "2027.1.0"
 dependencies = [
  "cpal",
  "crossbeam-channel",
@@ -1135,25 +1135,25 @@ dependencies = [
  "stem-core",
  "stem-dsp",
  "symphonia",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "uuid",
  "vorbis_rs",
 ]
 
 [[package]]
 name = "stem-core"
-version = "2026.12.4"
+version = "2027.1.0"
 dependencies = [
  "ron",
  "serde",
  "stem-i18n",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "uuid",
 ]
 
 [[package]]
 name = "stem-dsp"
-version = "2026.12.4"
+version = "2027.1.0"
 dependencies = [
  "ebur128",
  "rand",
@@ -1161,7 +1161,7 @@ dependencies = [
  "rubato",
  "rustfft",
  "stem-core",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -1175,12 +1175,12 @@ dependencies = [
 
 [[package]]
 name = "stem-i18n"
-version = "2026.12.4"
+version = "2027.1.0"
 dependencies = [
  "fluent-bundle",
  "serde",
  "sys-locale",
- "thiserror 1.0.69",
+ "thiserror 2.0.21",
  "unic-langid",
 ]
 

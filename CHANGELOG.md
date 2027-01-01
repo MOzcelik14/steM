@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2027.1.0] - 2027-01-01
+
+### Changed
+- First release of 2027.
+- Migrated workspace dependencies to `thiserror` `2.0.24` and `rtrb` `0.4.1` (kept `flacenc` on `0.4.0` because `0.5.1` failed the Symphonia FLAC roundtrip test).
+- Updated `softprops/action-gh-release` workflow action to `3.1.1`.
+- Synced `fuzz/Cargo.lock` with `2027.1.0` workspace crates.
+
 ## [2026.12.4] - 2026-12-28
 
 ### Added
